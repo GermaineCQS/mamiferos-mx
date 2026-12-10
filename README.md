@@ -3,7 +3,8 @@
 Panel narrativo e interactivo en **Dash** sobre los ejemplares de mamíferos del
 **SNIB (CONABIO, corte 2026‑03‑01)**. Examen extemporáneo UA2.
 
-**Panel en línea:** `https://<tu-servicio>.onrender.com`  ← *(reemplazar tras el despliegue)*
+**Panel en línea:** https://mamiferos-mx.onrender.com  
+**Código:** https://github.com/GermaineCQS/mamiferos-mx
 
 ## Qué es
 
