@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+# Datos crudos del SNIB (2 GB): no se versionan; regenerar con data/prep.py
+*.sqlite
+*.zip
+.claude/
