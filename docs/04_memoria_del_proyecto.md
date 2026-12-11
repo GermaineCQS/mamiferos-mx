@@ -108,6 +108,13 @@
   niños (coatí albino, armadillo en el agua).
 * **Ruido:** en «tu estado» solo entran especies con ≥ 8 fotos antes y durante (evita murciélagos que pasan
   de 4 a 38 fotos). Campeche muestra un aviso por tener pocas fotos.
+* **Hilo narrativo explícito:** la página abre con «¿Por qué hicimos esta página?» (tres preguntas guía),
+  cada capítulo cierra con un recuadro «¿Qué significa esto?» y al final hay una **conclusión** que responde
+  las tres preguntas con las cifras reales y propone acciones (menos ruido, no alimentar animales, etc.).
+  Las frases se revisaron contra los datos por estado: por ejemplo, el mono araña bajó en Campeche, así que
+  no se generaliza «los monos subieron».
+* **Fotos en «¿Y en tu estado?»:** los 9 animales extra que pueden aparecer en esa gráfica también tienen foto
+  de la península y dato curioso (`EXTRAS` en `app.py`).
 * **Diseño:** Baloo 2 + Nunito, cada capítulo con su color (selva, playa, mar) y tres colores de tiempo
   fijos en toda la página: gris arena = antes, rosa = durante, turquesa = después.
 

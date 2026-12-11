@@ -28,7 +28,7 @@ BASE = Path(__file__).resolve().parent
 
 # ─────────────────────────── 1. CONFIGURACIÓN VISUAL ────────────────────────────
 C = {
-    "tinta": "#2B2A33", "suave": "#6B6875", "reticula": "#EFE6D6", "superficie": "#FFFFFF",
+    "tinta": "#1F3A2C", "suave": "#55695C", "reticula": "#DCEBD5", "superficie": "#FFFFFF",
     "antes": "#B9B2A6",      # gris arena: antes del encierro
     "durante": "#E0457B",    # rosa: el encierro (color protagonista)
     "despues": "#1A9E8F",    # turquesa: después
@@ -43,17 +43,16 @@ GRUPOS = {
     "mar": ("🌊", "Mar", C["mar"]),
 }
 ESTADOS = {"Yucatán": "🏛️", "Quintana Roo": "🏝️", "Campeche": "🌿"}
-FUENTES_CSS = ("https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800"
-               "&family=Nunito:wght@400;600;800&display=swap")
+FUENTES_CSS = "https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"
 CONFIG = {"displayModeBar": False}
 
 PLANTILLA = go.layout.Template(layout=dict(
-    font=dict(family="Nunito, 'Segoe UI', sans-serif", color=C["tinta"], size=14),
+    font=dict(family="Montserrat, 'Segoe UI', sans-serif", color=C["tinta"], size=16),
     paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
     margin=dict(l=10, r=10, t=10, b=10),
     xaxis=dict(gridcolor=C["reticula"], zeroline=False, fixedrange=True, automargin=True),
     yaxis=dict(gridcolor=C["reticula"], zeroline=False, fixedrange=True, automargin=True),
-    hoverlabel=dict(bgcolor="white", font=dict(family="Nunito, sans-serif", color=C["tinta"], size=14)),
+    hoverlabel=dict(bgcolor="white", font=dict(family="Montserrat, sans-serif", color=C["tinta"], size=16)),
     showlegend=False,
 ))
 
@@ -110,6 +109,43 @@ PROTAGONISTAS = {
         dato="Cada delfín tiene un silbido propio que funciona como su nombre."),
 }
 CLAVE_A_SP = {v["clave"]: sp for sp, v in PROTAGONISTAS.items()}
+
+
+def _extra(nombre, foto, ext, obs, credito, dato):
+    return dict(nombre=nombre, grupo=None, foto=FOTO.format(foto, ext), obs=OBS.format(obs), credito=credito, dato=dato)
+
+
+# Otros animales que aparecen en "¿Y en tu estado?" (también con foto de la península y dato curioso)
+EXTRAS = {
+    "Alouatta villosa": _extra(
+        "Mono aullador", 136423072, "jpg", 83083282, "© mafer_alv (CC BY-NC)",
+        "Su aullido es de los sonidos más fuertes de los animales terrestres: se escucha a kilómetros en la selva."),
+    "Artibeus jamaicensis": _extra(
+        "Murciélago frutero", 116406816, "jpeg", 71492103, "© enrique31 (CC BY-NC)",
+        "Come frutas como higos y, al volar, suelta las semillas lejos: ¡siembra la selva de noche!"),
+    "Dasyprocta punctata": _extra(
+        "Sereque (agutí)", 2541445, "JPG", 2188684, "© Naye Cruz García (CC BY-NC)",
+        "Sus dientes son tan fuertes que abre semillas durísimas que casi ningún otro animal puede romper."),
+    "Glossophaga mutica": _extra(
+        "Murciélago nectarívoro", 470341663, "jpg", 261766754, "© Reximiliano (CC BY-NC)",
+        "Tiene una lengua larguísima para tomar néctar de las flores y, como los colibríes, ayuda a polinizarlas."),
+    "Nyctinomops laticaudatus": _extra(
+        "Murciélago cola libre", 459483007, "jpeg", 256292991, "© Anna Gąciarz (CC BY)",
+        "Su cola sobresale de sus alas (por eso “cola libre”) y cada noche se come montones de insectos."),
+    "Odocoileus virginianus": _extra(
+        "Venado cola blanca", 182079072, "jpeg", 108173537, "© chestermcc (CC BY-NC)",
+        "Cuando siente peligro levanta la cola y enseña lo blanco: es una alarma para avisar a los demás."),
+    "Procyon lotor": _extra(
+        "Mapache", 50087226, "jpeg", 31966144, "© Luis Trinchan (CC BY-NC)",
+        "Sus manos son tan sensibles que “ve” con el tacto: por eso parece que lava su comida en el agua."),
+    "Sciurus aureogaster": _extra(
+        "Ardilla gris", 276117149, "jpg", 159800120, "© Paula Cristel Hernández Reyes (CC BY-NC)",
+        "Algunas son grises con la panza roja y otras ¡completamente negras!, y son la misma especie."),
+    "Tamandua mexicana": _extra(
+        "Oso hormiguero", 3869121, "JPG", 3350505, "© Mario Castañeda (CC BY-NC)",
+        "No tiene dientes: atrapa hormigas y termitas con su lengua larga y pegajosa, ¡miles en un solo día!"),
+}
+FOTOS = {**PROTAGONISTAS, **EXTRAS}
 
 # Nombres comunes claros (el SNIB a veces trae nombres en otras lenguas o repetidos)
 NOMBRES = {
@@ -196,12 +232,12 @@ def fig_periodos(k: pd.Series, n: pd.Series, alto=230):
     fig = go.Figure(go.Bar(
         x=x, y=[k[p] for p in PERIODOS], marker=dict(color=[C[p] for p in PERIODOS], cornerradius=8),
         text=[f"<b>{k[p]:.1f}</b>" for p in PERIODOS], textposition="outside", cliponaxis=False,
-        textfont=dict(size=16, color=C["tinta"]),
+        textfont=dict(size=18, color=C["tinta"]),
         customdata=[int(n[p]) for p in PERIODOS],
         hovertemplate="%{y:.1f} de cada 1,000 fotos<br>(%{customdata} fotos reales)<extra></extra>"))
     fig.update_layout(template=PLANTILLA, height=alto, bargap=0.35, margin=dict(l=0, r=0, t=26, b=0))
     fig.update_yaxes(visible=False, range=[0, max(k.max(), 1) * 1.3])
-    fig.update_xaxes(showgrid=False, tickfont=dict(size=13))
+    fig.update_xaxes(showgrid=False, tickfont=dict(size=15))
     return fig
 
 
@@ -215,7 +251,7 @@ def ficha(sp: str, estado: str | None = None):
         return html.P("No hay fotos de esta especie aquí.", className="nota")
     k, n = k_.loc[sp], n_.loc[sp]
     c = cambio(k["antes"], k["durante"])
-    info = PROTAGONISTAS.get(sp)
+    info = FOTOS.get(sp)
     lugar = estado or "la península"
     if c is None:
         frase = f"Antes del encierro casi nadie la había fotografiado en {lugar}."
@@ -226,7 +262,7 @@ def ficha(sp: str, estado: str | None = None):
     insignias = []
     if sp in ENDEMICAS:
         insignias.append(html.Span("⭐ Solo vive en esta región", className="insignia insignia-oro"))
-    if info:
+    if info and info["grupo"]:
         ico, txt, color = GRUPOS[info["grupo"]]
         insignias.append(html.Span(f"{ico} {txt}", className="insignia", style={"background": color}))
     foto = (html.Figure(className="ficha-foto", children=[
@@ -262,7 +298,8 @@ def tarjetas(id_, especies, valor):
     return dcc.RadioItems(id=id_, options=opciones, value=valor, className="cartas", inline=True)
 
 
-def capitulo(num, emoji, titulo, intro, *hijos, clase=""):
+def capitulo(num, emoji, titulo, intro, *hijos, clase="", leccion=None):
+    """Un capítulo de la historia. `leccion` = el mensaje que queremos que se lleven ("¿Qué significa?")."""
     return html.Section(className=f"capitulo {clase}", children=[
         html.Div(className="cap-enc", children=[
             html.Span(num, className="cap-num"),
@@ -270,7 +307,16 @@ def capitulo(num, emoji, titulo, intro, *hijos, clase=""):
         ]),
         html.P(intro, className="cap-intro"),
         *hijos,
+        html.Div(className="leccion", children=[
+            html.Span("💡", className="leccion-ico"),
+            html.Div([html.B("¿Qué significa esto?"), html.P(leccion)]),
+        ]) if leccion else None,
     ])
+
+
+def c_pen(sp):
+    """Cambio (%) de antes a durante en toda la península."""
+    return cambio(K_PEN.loc[sp, "antes"], K_PEN.loc[sp, "durante"])
 
 
 def boton(id_, texto, clase="btn"):
@@ -288,6 +334,14 @@ ZORRILLO = CLAVE_A_SP["zorrillo"]
 EJ_COATI = K_PEN.loc["Nasua narica", "antes"]
 
 app.layout = html.Div(className="pagina", children=[
+    # ── Créditos del proyecto ──
+    html.Div(className="creditos-proyecto", children=[
+        html.Span("🎓"),
+        html.P(["Proyecto de la materia de ", html.B("Modelado Visual"), " · Hecho por: ",
+                html.B("Christopher Quiñones"), " · Supervisado y orientado por: ",
+                html.B("Mtro. Victor Alejandro Ortiz Santiago")]),
+    ]),
+
     # ── Portada ──
     html.Header(className="portada", children=[
         html.Div(className="portada-texto", children=[
@@ -303,6 +357,20 @@ app.layout = html.Div(className="pagina", children=[
             for i, sp in enumerate(["Ateles geoffroyi", ZORRILLO, "Nasua narica"])]),
     ]),
 
+    # ── Nuestro motivo ──
+    html.Section(className="motivo", children=[
+        html.H2("🧭 ¿Por qué hicimos esta página?"),
+        html.P(["En 2020 circularon muchas noticias de animales paseando por calles y playas vacías. Nos "
+                "preguntamos: ", html.B("¿eso pasó de verdad en nuestra península, o solo fueron videos virales?"),
+                " Para saberlo no usamos rumores: usamos miles de fotos reales que la gente subió a NaturaLista."]),
+        html.P("Queremos que, al terminar el recorrido, puedas responder tres preguntas:", className="motivo-sub"),
+        html.Div(className="motivo-preguntas", children=[
+            html.Div([html.Span("1"), html.P("¿Los animales se dejaron ver más cuando nosotros nos encerramos?")]),
+            html.Div([html.Span("2"), html.P("¿Todos reaccionaron igual o algunos nos extrañaron?")]),
+            html.Div([html.Span("3"), html.P("¿Qué nos dice eso sobre cómo los afectamos todos los días?")]),
+        ]),
+    ]),
+
     # ── 1. Se vació la península ──
     html.Div(id="cap1"),
     capitulo("1", "🏝️", "Se vació la península",
@@ -312,6 +380,7 @@ app.layout = html.Div(className="pagina", children=[
                  boton("q1-a", "Casi igual"), boton("q1-b", "Una tercera parte menos"),
                  boton("q1-c", "¡Ninguna foto!")]),
              html.Div(id="q1-resp", className="respuesta"),
+             leccion=("Menos gente afuera significa menos ojos mirando y menos fotos. Por eso no basta con contar fotos: si solo contáramos, parecería que los animales desaparecieron. Necesitamos una forma justa de comparar."),
              clase="cap-arena"),
 
     # ── 2. ¿Cómo lo medimos? ──
@@ -327,12 +396,14 @@ app.layout = html.Div(className="pagina", children=[
              html.P(["Por ejemplo: antes del encierro, de cada 1,000 fotos de mamíferos en la península, ",
                      html.B(f"{EJ_COATI:.0f} eran de coatíes"), ". ¡Es el más fotografiado! Contar así es justo: "
                      "no importa si un año salió más o menos gente."], className="explica"),
+             leccion=("Con esta regla ya podemos comparar un año con mucha gente y otro con poca. Si un animal ocupa más lugar en las fotos, es porque se dejó ver más, no porque hubiera más fotógrafos."),
              clase="cap-blanco"),
 
     # ── 3. La estrella ──
     capitulo("3", "🦨", "La estrella: el zorrillo manchado yucateco",
              "Un animal pequeñito que solo vive en esta región. Cuando nos encerramos, se dejó ver como nunca.",
              html.Div(ficha(ZORRILLO), id="ficha-zorrillo"),
+             leccion=f"Cuando nos quitamos de en medio, un animal tímido que solo vive aquí apareció casi {K_PEN.loc[ZORRILLO, 'durante'] / K_PEN.loc[ZORRILLO, 'antes']:.0f} veces más en las fotos. Nuestra presencia (ruido, coches, gente) cambia cuándo y dónde se atreven a salir.",
              clase="cap-rosa"),
 
     # ── 4. La selva se dejó ver ──
@@ -340,6 +411,7 @@ app.layout = html.Div(className="pagina", children=[
              "Toca una tarjeta para conocer a cada animal y ver cómo cambió durante el encierro.",
              tarjetas("sel-selva", SELVA, "mono_arana"),
              html.Div(id="ficha-selva"),
+             leccion=f"No fue solo el zorrillo: los cinco animales de la selva subieron, como el mono araña ({txt_cambio(c_pen('Ateles geoffroyi'))}) y el armadillo ({txt_cambio(c_pen('Dasypus mexicanus'))}). La selva no estaba vacía: estaba esperando un poco de calma.",
              clase="cap-verde"),
 
     # ── 5. Los que extrañaron a los turistas ──
@@ -353,6 +425,7 @@ app.layout = html.Div(className="pagina", children=[
                  tarjetas("sel-turistas", TURISTAS, "coati"),
                  html.Div(id="ficha-turistas"),
              ]),
+             leccion=f"No todos ganaron. El coatí ({txt_cambio(c_pen('Nasua narica'))}) y el mapache de Cozumel ({txt_cambio(c_pen('Procyon pygmaeus'))}) viven junto a hoteles, playas y pirámides. Sin turistas casi nadie los veía. Su caso nos recuerda que el turismo ya es parte de la vida diaria de algunos animales.",
              clase="cap-naranja"),
 
     # ── 6. La sorpresa del mar ──
@@ -360,6 +433,7 @@ app.layout = html.Div(className="pagina", children=[
              "Sin lanchas ni turistas, el mar de la península se quedó tranquilo. ¿Quién aprovechó?",
              boton("btn-mar", "🫧 Descubrir quién", "btn btn-mar"),
              html.Div(id="ficha-mar"),
+             leccion=f"Con menos lanchas y menos ruido de motores, los delfines se dejaron ver {c_pen('Tursiops truncatus'):.0f} % más. El mar también siente nuestra presencia, aunque no la veamos.",
              clase="cap-azul"),
 
     # ── 7. Tu estado ──
@@ -374,6 +448,7 @@ app.layout = html.Div(className="pagina", children=[
                  dcc.Graph(id="g-estado", config=CONFIG),
                  html.Div(id="ficha-estado"),
              ]),
+             leccion=("Cada estado vivió el encierro a su manera: en uno sube un animal y en otro baja. Aun así se repite una idea: el coatí, el animal «de turistas», bajó en Quintana Roo y en Campeche, mientras la ardilla yucateca ganó espacio en Yucatán y Campeche. La naturaleza no cuenta una sola historia; por eso hay que observarla de cerca."),
              clase="cap-blanco"),
 
     # ── 8. ¿Volvió todo a la normalidad? ──
@@ -384,13 +459,53 @@ app.layout = html.Div(className="pagina", children=[
                  for p in PERIODOS]),
              dcc.Graph(id="g-normalidad", config=CONFIG, animate=True, style={"height": "430px"}),
              html.P(id="normalidad-texto", className="explica"),
+             leccion=f"El cambio duró lo que duró la calma. Al volver la gente, el zorrillo regresó casi a lo de antes ({K_PEN.loc[ZORRILLO, 'despues']:.1f} de cada 1,000) y el coatí volvió a subir. Los animales responden rápido a lo que hacemos: para bien y para mal.",
              clase="cap-arena"),
+
+    # ── Conclusión ──
+    html.Section(className="conclusion", children=[
+        html.P("Conclusión", className="kicker"),
+        html.H2(["Cuando les damos espacio, ", html.Span("la naturaleza se deja ver", className="resalta")]),
+        html.P("¿Recuerdas las tres preguntas del principio? Esto fue lo que descubrimos:", className="cap-intro"),
+        html.Div(className="conclusion-grid", children=[
+            html.Div(className="conclusion-carta", children=[
+                html.Span("1", className="conclusion-num"), html.H3("Sí, se dejaron ver más"),
+                html.P(f"Mientras estuvimos en casa, animales de la selva y del mar ocuparon más lugar en las fotos: "
+                       f"el zorrillo yucateco casi {K_PEN.loc[ZORRILLO, 'durante'] / K_PEN.loc[ZORRILLO, 'antes']:.0f} "
+                       f"veces más, el mono araña {txt_cambio(c_pen('Ateles geoffroyi'))} y el delfín "
+                       f"{txt_cambio(c_pen('Tursiops truncatus'))}.")]),
+            html.Div(className="conclusion-carta", children=[
+                html.Span("2", className="conclusion-num"), html.H3("No todos reaccionaron igual"),
+                html.P(f"Los animales que viven junto a los turistas, como el coatí "
+                       f"({txt_cambio(c_pen('Nasua narica'))}) y el mapache de Cozumel "
+                       f"({txt_cambio(c_pen('Procyon pygmaeus'))}), aparecieron menos. Y cuando volvimos, varios "
+                       "animales tímidos regresaron a esconderse.")]),
+            html.Div(className="conclusion-carta", children=[
+                html.Span("3", className="conclusion-num"), html.H3("Nuestra presencia sí importa"),
+                html.P("El ruido, los coches, las lanchas y las multitudes cambian dónde y cuándo se atreven a salir "
+                       "los animales. No hace falta otra pandemia para darles espacio: basta con cambiar cómo "
+                       "visitamos la naturaleza.")]),
+        ]),
+        html.Div(className="conclusion-acciones", children=[
+            html.H3("¿Qué podemos hacer desde hoy?"),
+            html.Ul([
+                html.Li("🤫 Hacer menos ruido en la selva, en las playas y en los cenotes."),
+                html.Li("🍌 No darles comida a los animales: los acostumbra a depender de nosotros."),
+                html.Li("🚗 Ir más despacio en carreteras que cruzan la selva."),
+                html.Li("🗑️ No dejar basura en playas ni zonas arqueológicas."),
+            ]),
+        ]),
+        html.P(["Un último detalle de científicos: medimos qué tan seguido aparece cada animal en las fotos, no "
+                "contamos uno por uno cuántos animales hay. Por eso decimos que ", html.B("“se dejaron ver más”"),
+                ", y no que “hay más animales”."], className="nota conclusion-nota"),
+    ]),
 
     # ── Misión ──
     html.Section(className="mision", children=[
         html.H2("🎒 Tu misión"),
-        html.P("Los animales siguen ahí: en tu patio, en el parque, en la selva y en el mar. Cada foto que "
-               "subes ayuda a la ciencia a saber cómo están. ¡Conviértete en explorador o exploradora!"),
+        html.P("Los animales siguen ahí: en tu patio, en el parque, en la selva y en el mar. Para cuidarlos "
+               "primero hay que conocerlos, y cada foto que subes ayuda a la ciencia a saber cómo están. "
+               "¡Conviértete en explorador o exploradora!"),
         html.Ol(className="mision-pasos", children=[
             html.Li("Sal con un adulto a un parque, patio o reserva."),
             html.Li("Busca con calma: mira árboles, suelo y huellas."),
@@ -409,8 +524,8 @@ app.layout = html.Div(className="pagina", children=[
                 "animales uno por uno: eso sería un censo. Por eso decimos “se dejó ver más”."]),
         html.P(["📸 Fotos de iNaturalist con licencia abierta: "] + [
             html.Span([html.A(v["nombre"], href=v["obs"], target="_blank"), f" {v['credito']}",
-                       "; " if i < len(PROTAGONISTAS) - 1 else "."])
-            for i, v in enumerate(PROTAGONISTAS.values())]),
+                       "; " if i < len(FOTOS) - 1 else "."])
+            for i, v in enumerate(FOTOS.values())]),
         html.P("Proyecto académico (examen UA2). Escenario ficticio de divulgación."),
     ]),
 ])
@@ -427,10 +542,10 @@ def adivinanza_vacio(*_):
         x=["Primavera 2019<br>(normal)", "Primavera 2020<br>(encierro)"], y=[PRIM_19, PRIM_20],
         marker=dict(color=[C["antes"], C["durante"]], cornerradius=10),
         text=[f"<b>{PRIM_19}</b> fotos", f"<b>{PRIM_20}</b> fotos"], textposition="outside", cliponaxis=False,
-        textfont=dict(size=17), hovertemplate="%{y} fotos de mamíferos<extra></extra>"))
+        textfont=dict(size=19), hovertemplate="%{y} fotos de mamíferos<extra></extra>"))
     fig.update_layout(template=PLANTILLA, height=280, bargap=0.45, margin=dict(l=0, r=0, t=30, b=0))
     fig.update_yaxes(visible=False, range=[0, PRIM_19 * 1.25])
-    fig.update_xaxes(showgrid=False, tickfont=dict(size=14))
+    fig.update_xaxes(showgrid=False, tickfont=dict(size=16))
     return [
         html.P(("🎉 ¡Correcto! " if acierto else "🤔 ¡Casi! ") +
                f"Se subieron {abs(CAIDA)} % menos fotos: de {PRIM_19} a {PRIM_20}. Sin gente afuera, había "
@@ -487,10 +602,10 @@ def grafica_estado(estado):
                 marker=dict(color=C["antes"], cornerradius=6),
                 hovertemplate="<b>%{y}</b><br>Antes: %{x:.1f} de cada 1,000<extra></extra>")
     fig.update_layout(template=PLANTILLA, barmode="group", bargap=0.28, bargroupgap=0.06, height=470,
-                      showlegend=True, legend=dict(orientation="h", y=1.07, x=0, font=dict(size=13), traceorder="reversed"),
+                      showlegend=True, legend=dict(orientation="h", y=1.07, x=0, font=dict(size=15), traceorder="reversed"),
                       margin=dict(l=0, r=10, t=40, b=10))
-    fig.update_yaxes(showgrid=False, tickfont=dict(size=13))
-    fig.update_xaxes(title_text="de cada 1,000 fotos de mamíferos", title_font_size=12)
+    fig.update_yaxes(showgrid=False, tickfont=dict(size=15))
+    fig.update_xaxes(title_text="de cada 1,000 fotos de mamíferos", title_font_size=14)
     aviso = " Ojo: aquí hay pocas fotos, así que los cambios pueden ser casualidad." if tot["antes"] < 500 else ""
     resumen = (f"{ESTADOS[estado]} En {estado} la gente subió {int(tot['antes']):,} fotos de mamíferos antes del "
                f"encierro, {int(tot['durante']):,} durante y {int(tot['despues']):,} después.{aviso}")
@@ -520,14 +635,14 @@ def normalidad(periodo):
     maximo = float(K_PEN.loc[ORDEN_NORMALIDAD].max().max())
     fig.update_layout(template=PLANTILLA, height=430, margin=dict(l=0, r=30, t=10, b=10),
                       transition=dict(duration=650, easing="cubic-in-out"))
-    fig.update_xaxes(range=[0, maximo * 1.15], title_text="de cada 1,000 fotos de mamíferos", title_font_size=12)
-    fig.update_yaxes(showgrid=False, tickfont=dict(size=14))
+    fig.update_xaxes(range=[0, maximo * 1.15], title_text="de cada 1,000 fotos de mamíferos", title_font_size=14)
+    fig.update_yaxes(showgrid=False, tickfont=dict(size=16))
     textos = {
         "antes": "Así era antes del encierro: el coatí era, por mucho, el más fotografiado.",
         "durante": "Durante el encierro: el coatí bajó y animales de la selva como el mono araña, el armadillo "
                    "y el zorrillo yucateco subieron.",
         "despues": "Después: con los turistas de regreso, el coatí y el mapache de Cozumel volvieron a subir y "
-                   "el zorrillo regresó a lo de antes. Algunos, como el armadillo y el pecarí, siguieron subiendo.",
+                   "el zorrillo regresó casi a lo de antes. Algunos, como el armadillo y el pecarí, siguieron subiendo.",
     }
     return fig, textos[periodo]
 
