@@ -90,6 +90,27 @@
 * **Paleta:** 4 colores de fuente validados con `validate_palette.js` (CVD ΔE 12.6), frambuesa para el
   encierro, oro para endémicas y divergente ladrillo↔azul para el cambio.
 
+### D11. Rediseño: una sola historia, «La península sin turistas»
+* **Por qué:** al revisar D10 vimos que las gráficas (mosaicos, waffle, ranking con filtros) eran difíciles
+  de leer para el público real que queríamos: **estudiantes de secundaria y prepa**. Se eliminaron el
+  panel general y `/pandemia`; ahora la app es **una sola página** (`app.py`) contada como aventura.
+* **Recorte geográfico:** solo **Campeche, Quintana Roo y Yucatán**. La península depende del turismo, así
+  que «sin turistas» es una pregunta clara y cercana. Solo fotos de ciencia ciudadana, sin exóticas.
+* **Métrica para niños:** «de cada 1,000 fotos de mamíferos, ¿cuántas eran de esta especie?» comparando
+  antes (2018–19), durante (2020–21) y después (2022–23). Es una proporción, así que no la afecta que en
+  2020 saliera menos gente. Siempre decimos «se dejó ver más», nunca «su población creció»: no es un censo.
+* **Estructura (8 capítulos):** adivinanza de cuántas fotos se perdieron (primavera 2019 = 520 vs 2020 = 346,
+  −33 %) → cómo medimos → la estrella (zorrillo manchado yucateco, 3.6 → 10.9) → tarjetas de la selva →
+  adivinanza del coatí (253 → 199, el animal «de turistas») → sorpresa del mar (delfín) → «¿y en tu estado?»
+  con clic en barra para abrir la ficha (*drill‑down*) → animación antes/durante/después → misión NaturaLista.
+* **Fotos y datos curiosos:** cada protagonista tiene foto de iNaturalist **tomada en la península**, grado
+  investigación y licencia CC BY / CC BY‑NC, con crédito y enlace. Se descartaron fotos poco claras para
+  niños (coatí albino, armadillo en el agua).
+* **Ruido:** en «tu estado» solo entran especies con ≥ 8 fotos antes y durante (evita murciélagos que pasan
+  de 4 a 38 fotos). Campeche muestra un aviso por tener pocas fotos.
+* **Diseño:** Baloo 2 + Nunito, cada capítulo con su color (selva, playa, mar) y tres colores de tiempo
+  fijos en toda la página: gris arena = antes, rosa = durante, turquesa = después.
+
 ## 4.3 Qué salió bien
 
 * La reducción de datos (2 GB → 0.22 MB) hizo la app rápida y gratuita de alojar.

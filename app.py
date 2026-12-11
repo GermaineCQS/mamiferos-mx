@@ -1,742 +1,535 @@
 """
-Mamíferos de México — una historia que todavía estamos escribiendo
-Panel narrativo en Dash construido sobre los ejemplares del SNIB (CONABIO, corte 2026-03).
+La península sin turistas
+Una historia interactiva (para niñas, niños y adolescentes) sobre qué animales se dejaron ver
+en Campeche, Quintana Roo y Yucatán antes, durante y después del encierro por COVID-19.
+
+Datos: SNIB (CONABIO), ejemplares de mamíferos, corte 2026-03-01 -> data/prep.py
+       -> data/pandemia.parquet (especie x estado x año x mes x fuente) + data/especies.parquet
+Fotos: iNaturalist, observaciones verificadas en la península con licencia abierta (créditos al pie).
+
+Cómo medimos: "de cada 1,000 mamíferos que la gente fotografió, ¿cuántos eran de esta especie?".
+Es una proporción, así que no la engaña que en 2020 saliera menos gente. No es un censo.
 
 Estructura del archivo
-    1. Configuración visual (paleta, fuentes, plantilla de Plotly)
-    2. Carga de datos (parquet generados por data/prep.py)
-    3. Utilidades de filtrado
-    4. Layout (héroe + barra de filtros + 5 capítulos + llamada a la acción)
-    5. Callbacks (filtros cruzados y drill-down)
+    1. Configuración visual
+    2. Especies protagonistas (fotos y datos curiosos)
+    3. Datos y cálculos
+    4. Piezas reutilizables (ficha de especie, gráficas)
+    5. Layout (portada + 8 capítulos + misión)
+    6. Callbacks (adivinanzas, tarjetas, estados, animación)
 """
 from pathlib import Path
 
 import pandas as pd
 import plotly.graph_objects as go
-from dash import Dash, Input, Output, State, ctx, dcc, html, no_update
+from dash import Dash, Input, Output, ctx, dcc, html
 
-# ─────────────────────────── 1. CONFIGURACIÓN VISUAL ────────────────────────────
 BASE = Path(__file__).resolve().parent
 
+# ─────────────────────────── 1. CONFIGURACIÓN VISUAL ────────────────────────────
 C = {
-    "fondo": "#F6F1E7",      # papel crema (cuaderno de campo)
-    "superficie": "#FFFDF8",
-    "tinta": "#1F2A24",
-    "tinta_suave": "#5E6B63",
-    "reticula": "#E6DFD0",
-    "bosque": "#16805F",     # acento principal
-    "ocre": "#DB7F1F",
+    "tinta": "#2B2A33", "suave": "#6B6875", "reticula": "#EFE6D6", "superficie": "#FFFFFF",
+    "antes": "#B9B2A6",      # gris arena: antes del encierro
+    "durante": "#E0457B",    # rosa: el encierro (color protagonista)
+    "despues": "#1A9E8F",    # turquesa: después
+    "selva": "#2E8B57", "turistas": "#F08A24", "mar": "#1C8FD1",
 }
-# Categórica (tipo de evidencia) — validada con dataviz/validate_palette.js
-EVIDENCIA_COL = {
-    "Ejemplar de museo": "#16805F",
-    "Observación en campo": "#DB7F1F",
-    "Cita en literatura": "#3A64C8",
-    "Fototrampeo / sensores": "#A34FA0",
+PERIODOS = {"antes": (2018, 2019), "durante": (2020, 2021), "despues": (2022, 2023)}
+PERIODO_TXT = {"antes": "Antes", "durante": "Durante el encierro", "despues": "Después"}
+PERIODO_ANIOS = {"antes": "2018–2019", "durante": "2020–2021", "despues": "2022–2023"}
+GRUPOS = {
+    "selva": ("🌳", "Selva y monte", C["selva"]),
+    "turistas": ("🏖️", "Donde van los turistas", C["turistas"]),
+    "mar": ("🌊", "Mar", C["mar"]),
 }
-EVIDENCIAS = list(EVIDENCIA_COL)
-# Secuencial cálida para riesgo (más oscuro = más grave) + gris neutro
-NOM_ORDEN = ["Probablemente extinta (E)", "En peligro (P)", "Amenazada (A)",
-             "Protección especial (Pr)", "Sin categoría"]
-NOM_COL = dict(zip(NOM_ORDEN, ["#5C1A14", "#A8402B", "#D9774A", "#EDB98A", "#CFC8B8"]))
-# Secuencial verde para el mapa de mosaicos
-VERDES = [[0, "#E8F1EA"], [0.35, "#9CC9AE"], [0.7, "#3E9A74"], [1, "#0B4F3A"]]
-
-FUENTE_TITULO = "Fraunces, Georgia, serif"
-FUENTE_TEXTO = "'Nunito Sans', 'Segoe UI', sans-serif"
+ESTADOS = {"Yucatán": "🏛️", "Quintana Roo": "🏝️", "Campeche": "🌿"}
+FUENTES_CSS = ("https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800"
+               "&family=Nunito:wght@400;600;800&display=swap")
+CONFIG = {"displayModeBar": False}
 
 PLANTILLA = go.layout.Template(layout=dict(
-    font=dict(family=FUENTE_TEXTO, color=C["tinta"], size=13),
-    paper_bgcolor=C["superficie"], plot_bgcolor=C["superficie"],
+    font=dict(family="Nunito, 'Segoe UI', sans-serif", color=C["tinta"], size=14),
+    paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
     margin=dict(l=10, r=10, t=10, b=10),
-    xaxis=dict(gridcolor=C["reticula"], zeroline=False, linecolor=C["reticula"]),
-    yaxis=dict(gridcolor=C["reticula"], zeroline=False, linecolor=C["reticula"]),
-    hoverlabel=dict(bgcolor="white", font=dict(family=FUENTE_TEXTO, color=C["tinta"]),
-                    bordercolor=C["reticula"]),
-    legend=dict(orientation="h", y=-0.15, font_size=12),
+    xaxis=dict(gridcolor=C["reticula"], zeroline=False, fixedrange=True, automargin=True),
+    yaxis=dict(gridcolor=C["reticula"], zeroline=False, fixedrange=True, automargin=True),
+    hoverlabel=dict(bgcolor="white", font=dict(family="Nunito, sans-serif", color=C["tinta"], size=14)),
+    showlegend=False,
 ))
-CONFIG = {"displaylogo": False, "modeBarButtonsToRemove": ["lasso2d", "select2d"]}
 
-# ─────────────────────────── 2. DATOS ────────────────────────────
+# ─────────────────────────── 2. ESPECIES PROTAGONISTAS ────────────────────────────
+# Fotos: observaciones de iNaturalist hechas en la península, grado "investigación",
+# licencias CC BY / CC BY-NC (uso educativo sin fines de lucro, con crédito).
+FOTO = "https://inaturalist-open-data.s3.amazonaws.com/photos/{}/medium.{}"
+OBS = "https://www.inaturalist.org/observations/{}"
+PROTAGONISTAS = {
+    "Spilogale yucatanensis": dict(
+        clave="zorrillo", nombre="Zorrillo manchado yucateco", grupo="selva",
+        foto=FOTO.format(549709251, "jpg"), obs=OBS.format(304906394),
+        credito="© Daniel Durán Arceo (CC BY-NC)",
+        dato="Antes de lanzar su olor, hace una “parada de manos” para asustar a quien lo molesta."),
+    "Sylvilagus yucatanicus": dict(
+        clave="conejo", nombre="Conejo yucateco", grupo="selva",
+        foto=FOTO.format(73414605, "jpeg"), obs=OBS.format(46291170),
+        credito="© Luis Trinchan (CC BY-NC)",
+        dato="Los conejos se comen algunas de sus propias bolitas blandas de popó para sacarle más nutrientes a la comida."),
+    "Dasypus mexicanus": dict(
+        clave="armadillo", nombre="Armadillo", grupo="selva",
+        foto=FOTO.format(308203373, "jpeg"), obs=OBS.format(177236425),
+        credito="© Daniel Correia (CC BY-NC)",
+        dato="Las hembras casi siempre tienen cuatrillizos idénticos: ¡cuatro bebés iguales!"),
+    "Dicotyles crassus": dict(
+        clave="pecari", nombre="Pecarí de collar", grupo="selva",
+        foto=FOTO.format(431552824, "jpeg"), obs=OBS.format(242090661),
+        credito="© Maksymilian Wojtkiewicz (CC BY-NC)",
+        dato="Viven en manada y tienen en la espalda una glándula de olor fuerte que les ayuda a reconocerse."),
+    "Ateles geoffroyi": dict(
+        clave="mono_arana", nombre="Mono araña", grupo="selva",
+        foto=FOTO.format(61316439, "jpg"), obs=OBS.format(38568785),
+        credito="© wtvz (CC BY-NC)",
+        dato="Usa su cola como una quinta mano: ¡puede quedarse colgado solo de ella!"),
+    "Sciurus yucatanensis": dict(
+        clave="ardilla", nombre="Ardilla yucateca", grupo="selva",
+        foto=FOTO.format(537230328, "jpg"), obs=OBS.format(298263724),
+        credito="© Luis Trinchan (CC BY-NC)",
+        dato="Entierra semillas para comérselas después… y olvida algunas. ¡Así ayuda a plantar árboles!"),
+    "Nasua narica": dict(
+        clave="coati", nombre="Coatí (tejón)", grupo="turistas",
+        foto=FOTO.format(22339677, "jpg"), obs=OBS.format(14977144),
+        credito="© Luis Guillermo (CC BY-NC)",
+        dato="En la península le dicen “tejón”. Camina con la cola parada como antena y vive en grupos."),
+    "Procyon pygmaeus": dict(
+        clave="mapache_cozumel", nombre="Mapache de Cozumel", grupo="turistas",
+        foto=FOTO.format(2174304, "JPG"), obs=OBS.format(1794391),
+        credito="© Steve Wagner (CC BY-NC)",
+        dato="Solo vive en la isla de Cozumel y es de los mapaches más pequeños del mundo. Está en peligro crítico."),
+    "Tursiops truncatus": dict(
+        clave="delfin", nombre="Delfín nariz de botella", grupo="mar",
+        foto=FOTO.format(311693133, "jpeg"), obs=OBS.format(179063361),
+        credito="© cleeb (CC BY-NC)",
+        dato="Cada delfín tiene un silbido propio que funciona como su nombre."),
+}
+CLAVE_A_SP = {v["clave"]: sp for sp, v in PROTAGONISTAS.items()}
+
+# Nombres comunes claros (el SNIB a veces trae nombres en otras lenguas o repetidos)
+NOMBRES = {
+    "Nasua narica": "Coatí (tejón)", "Dasyprocta punctata": "Sereque (agutí)",
+    "Sciurus yucatanensis": "Ardilla yucateca", "Ateles geoffroyi": "Mono araña",
+    "Procyon lotor": "Mapache", "Urocyon cinereoargenteus": "Zorra gris", "Alouatta villosa": "Mono aullador",
+    "Odocoileus virginianus": "Venado cola blanca", "Artibeus jamaicensis": "Murciélago frutero",
+    "Dicotyles crassus": "Pecarí de collar", "Didelphis virginiana": "Tlacuache",
+    "Didelphis marsupialis": "Tlacuache común", "Tamandua mexicana": "Oso hormiguero",
+    "Procyon pygmaeus": "Mapache de Cozumel", "Coendou mexicanus": "Puerco espín",
+    "Tursiops truncatus": "Delfín nariz de botella", "Dasypus mexicanus": "Armadillo",
+    "Spilogale yucatanensis": "Zorrillo manchado yucateco", "Sylvilagus yucatanicus": "Conejo yucateco",
+    "Sylvilagus floridanus": "Conejo", "Mazama pandora": "Temazate yucateco", "Panthera onca": "Jaguar",
+    "Puma yagouaroundi": "Jaguarundi", "Leopardus pardalis": "Ocelote", "Potos flavus": "Martucha",
+    "Eira barbara": "Cabeza de viejo", "Trichechus manatus": "Manatí", "Conepatus semistriatus": "Zorrillo",
+    "Desmodus rotundus": "Murciélago vampiro", "Glossophaga mutica": "Murciélago nectarívoro",
+    "Saccopteryx bilineata": "Murciélago de sacos", "Artibeus lituratus": "Murciélago frutero grande",
+    "Nyctinomops laticaudatus": "Murciélago cola libre", "Mazama temama": "Temazate rojo",
+    "Tayassu pecari": "Pecarí de labios blancos", "Puma concolor": "Puma", "Galictis vittata": "Grisón",
+    "Sciurus aureogaster": "Ardilla gris", "Sciurus deppei": "Ardilla de Deppe", "Cuniculus paca": "Tepezcuintle",
+    "Tapirella bairdii": "Tapir", "Centurio senex": "Murciélago cara arrugada",
+    "Chrotopterus auritus": "Falso vampiro", "Mimon cozumelae": "Murciélago de Cozumel",
+    "Rhogeessa aenea": "Murciélago amarillo yucateco", "Molossus alvarezi": "Murciélago mastín de Yucatán",
+    "Otonyctomys hatti": "Rata arborícola yucateca", "Herpailurus yagouaroundi": "Jaguarundi",
+}
+
+# ─────────────────────────── 3. DATOS ────────────────────────────
 ESP = pd.read_parquet(BASE / "data" / "especies.parquet")
-HECHOS = pd.read_parquet(BASE / "data" / "hechos.parquet")
-# Tabla ancha: cada fila agregada conoce los atributos de su especie (≈81 k filas)
-DF = HECHOS.merge(ESP, on="esp_id", how="left")
-DF["estado"] = DF["estado"].astype(str)
-DF["evidencia"] = DF["evidencia"].astype(str)
+PAN = pd.read_parquet(BASE / "data" / "pandemia.parquet")
+PAN["estado"] = PAN.estado.astype(str)
+PAN["fuente"] = PAN.fuente.astype(str)
 
-ANIO_MIN, ANIO_MAX = 1900, int(DF.anio.max())
-ORDENES_ES = {
-    "Rodentia": "Roedores", "Chiroptera": "Murciélagos", "Carnivora": "Carnívoros",
-    "Soricomorpha": "Musarañas y topos", "Cetacea": "Ballenas y delfines",
-    "Artiodactyla": "Venados y pecaríes", "Lagomorpha": "Conejos y liebres",
-    "Didelphimorphia": "Tlacuaches", "Primates": "Monos", "Pilosa": "Osos hormigueros",
-    "Perissodactyla": "Tapires y caballos", "Cingulata": "Armadillos", "Sirenia": "Manatíes",
-}
-ESP["orden_es"] = ESP.orden.map(ORDENES_ES).fillna(ESP.orden)
-DF["orden_es"] = DF.orden.map(ORDENES_ES).fillna(DF.orden)
-
-# Mapa de mosaicos (tile-grid): cada estado = un cuadro del mismo tamaño.
-# Evita el sesgo de área de un coropletas y cumple "no un mapa de puntitos".
-MOSAICO = {
-    "Baja California": ("BC", 0, 0), "Sonora": ("SON", 1, 0), "Chihuahua": ("CHIH", 2, 0),
-    "Coahuila": ("COAH", 3, 0), "Nuevo León": ("NL", 4, 0),
-    "Baja California Sur": ("BCS", 0, 1), "Sinaloa": ("SIN", 1, 1), "Durango": ("DGO", 2, 1),
-    "Zacatecas": ("ZAC", 3, 1), "San Luis Potosí": ("SLP", 4, 1), "Tamaulipas": ("TAMPS", 5, 1),
-    "Nayarit": ("NAY", 1, 2), "Aguascalientes": ("AGS", 2, 2), "Guanajuato": ("GTO", 3, 2),
-    "Querétaro": ("QRO", 4, 2), "Hidalgo": ("HGO", 5, 2), "Veracruz": ("VER", 6, 2),
-    "Yucatán": ("YUC", 9, 2),
-    "Jalisco": ("JAL", 1, 3), "Michoacán": ("MICH", 2, 3), "Estado de México": ("MEX", 3, 3),
-    "Ciudad de México": ("CDMX", 4, 3), "Tlaxcala": ("TLAX", 5, 3), "Puebla": ("PUE", 6, 3),
-    "Tabasco": ("TAB", 7, 3), "Campeche": ("CAMP", 8, 3), "Quintana Roo": ("QROO", 9, 3),
-    "Colima": ("COL", 1, 4), "Guerrero": ("GRO", 3, 4), "Morelos": ("MOR", 4, 4),
-    "Oaxaca": ("OAX", 5, 4), "Chiapas": ("CHIS", 6, 4),
-}
-CELDA_A_ESTADO = {(c, r): e for e, (_, c, r) in MOSAICO.items()}
-ESTADOS = sorted(MOSAICO) + ["Mar / sin estado"]
-
-# ─────────────────────────── 3. FILTRADO ────────────────────────────
-
-def filtrar(f: dict, omitir: tuple = ()) -> pd.DataFrame:
-    """Aplica los filtros globales. `omitir` excluye dimensiones para que cada
-    gráfico muestre el contexto completo de su propia dimensión (patrón cross-filter)."""
-    d = DF
-    if f.get("orden") and "orden" not in omitir:
-        d = d[d.orden == f["orden"]]
-    if f.get("familia") and "familia" not in omitir and "orden" not in omitir:
-        d = d[d.familia == f["familia"]]
-    if f.get("estado") and "estado" not in omitir:
-        d = d[d.estado == f["estado"]]
-    if f.get("nom") and "nom" not in omitir:
-        d = d[d.nom059 == f["nom"]]
-    if f.get("endemicas"):
-        d = d[d.endemica]
-    # Con los 4 tipos marcados no se filtra (así se conservan los ~2 mil registros "Sin dato")
-    if set(f.get("evidencia", EVIDENCIAS)) != set(EVIDENCIAS) and "evidencia" not in omitir:
-        d = d[d.evidencia.isin(f["evidencia"])]
-    a0, a1 = f.get("anios") or (ANIO_MIN, ANIO_MAX)
-    if "anios" not in omitir and (a0, a1) != (ANIO_MIN, ANIO_MAX):
-        d = d[(d.anio >= a0) & (d.anio <= a1)]   # al acotar años se excluyen fechas desconocidas
-    return d
+# Solo península, solo fotos de la gente (NaturaLista/iNaturalist), sin especies exóticas
+D = (PAN[PAN.estado.isin(ESTADOS) & (PAN.fuente == "Ciencia ciudadana")]
+     .merge(ESP[["esp_id", "especie", "nombre_comun", "endemica", "exotica"]], on="esp_id"))
+D = D[~D.exotica].copy()
+D["periodo"] = None
+for _p, (_a, _b) in PERIODOS.items():
+    D.loc[D.anio.between(_a, _b), "periodo"] = _p
 
 
-def n_esp(d: pd.DataFrame) -> int:
-    return d.esp_id.nunique()
+def nombre(sp: str) -> str:
+    if sp in NOMBRES:
+        return NOMBRES[sp]
+    n = ESP.loc[ESP.especie == sp, "nombre_comun"]
+    n = n.iat[0] if len(n) else sp
+    return n.split("(")[0].strip().capitalize() if n and n != sp else sp
 
 
-def pct(a, b) -> str:
-    return f"{(100 * a / b):.0f} %" if b else "—"
+def por_mil(d: pd.DataFrame):
+    """Especie x periodo: fotos, 'de cada 1,000 fotos de mamíferos' y totales por periodo."""
+    d = d[d.periodo.notna()]
+    n = d.pivot_table(index="especie", columns="periodo", values="n", aggfunc="sum", fill_value=0)
+    n = n.reindex(columns=list(PERIODOS), fill_value=0)
+    tot = n.sum()
+    k = (n / tot.where(tot > 0) * 1000).astype(float).fillna(0)
+    return n, k, tot
 
 
-def vacio(msg="Sin datos para esta combinación de filtros. Prueba a quitar alguno.") -> go.Figure:
-    fig = go.Figure(layout=dict(template=PLANTILLA))
-    fig.add_annotation(text=msg, showarrow=False, font=dict(color=C["tinta_suave"]))
-    fig.update_xaxes(visible=False)
-    fig.update_yaxes(visible=False)
+N_PEN, K_PEN, TOT_PEN = por_mil(D)
+ENDEMICAS = set(ESP.loc[ESP.endemica, "especie"])
+
+# Primavera (marzo-junio): fotos de 2019 vs 2020 en toda la península
+PRIM = D[D.anio.isin([2019, 2020]) & D.mes.between(3, 6)].groupby("anio").n.sum()
+PRIM_19, PRIM_20 = int(PRIM.get(2019, 0)), int(PRIM.get(2020, 0))
+CAIDA = round((PRIM_20 - PRIM_19) / PRIM_19 * 100)
+
+
+def cambio(k_antes, k_durante):
+    return None if k_antes == 0 else (k_durante - k_antes) / k_antes * 100
+
+
+def txt_cambio(c):
+    if c is None:
+        return "sin datos suficientes"
+    return f"+{c:.0f} %" if c >= 0 else f"−{abs(c):.0f} %"
+
+
+# ─────────────────────────── 4. PIEZAS REUTILIZABLES ────────────────────────────
+
+def fig_periodos(k: pd.Series, n: pd.Series, alto=230):
+    """Tres barras: antes / durante / después (de cada 1,000 fotos)."""
+    x = [f"{PERIODO_TXT[p]}<br><span style='font-size:11px'>{PERIODO_ANIOS[p]}</span>" for p in PERIODOS]
+    fig = go.Figure(go.Bar(
+        x=x, y=[k[p] for p in PERIODOS], marker=dict(color=[C[p] for p in PERIODOS], cornerradius=8),
+        text=[f"<b>{k[p]:.1f}</b>" for p in PERIODOS], textposition="outside", cliponaxis=False,
+        textfont=dict(size=16, color=C["tinta"]),
+        customdata=[int(n[p]) for p in PERIODOS],
+        hovertemplate="%{y:.1f} de cada 1,000 fotos<br>(%{customdata} fotos reales)<extra></extra>"))
+    fig.update_layout(template=PLANTILLA, height=alto, bargap=0.35, margin=dict(l=0, r=0, t=26, b=0))
+    fig.update_yaxes(visible=False, range=[0, max(k.max(), 1) * 1.3])
+    fig.update_xaxes(showgrid=False, tickfont=dict(size=13))
     return fig
 
-# ─────────────────────────── 4. LAYOUT ────────────────────────────
-app = Dash(
-    __name__,
-    title="Mamíferos de México",
-    suppress_callback_exceptions=True,  # hay dos páginas: no todos los componentes existen a la vez
-    external_stylesheets=[
-        "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700"
-        "&family=Nunito+Sans:wght@400;600;800&display=swap"
-    ],
-)
+
+def ficha(sp: str, estado: str | None = None):
+    """Tarjeta grande de una especie: foto, dato curioso y sus barras antes/durante/después."""
+    if estado:
+        n_, k_, _ = por_mil(D[D.estado == estado])
+    else:
+        n_, k_ = N_PEN, K_PEN
+    if sp not in k_.index:
+        return html.P("No hay fotos de esta especie aquí.", className="nota")
+    k, n = k_.loc[sp], n_.loc[sp]
+    c = cambio(k["antes"], k["durante"])
+    info = PROTAGONISTAS.get(sp)
+    lugar = estado or "la península"
+    if c is None:
+        frase = f"Antes del encierro casi nadie la había fotografiado en {lugar}."
+    elif c >= 0:
+        frase = f"Durante el encierro se dejó ver {c:.0f} % más en las fotos de {lugar}."
+    else:
+        frase = f"Durante el encierro apareció {txt_cambio(c).replace('−', '')} menos en las fotos de {lugar}."
+    insignias = []
+    if sp in ENDEMICAS:
+        insignias.append(html.Span("⭐ Solo vive en esta región", className="insignia insignia-oro"))
+    if info:
+        ico, txt, color = GRUPOS[info["grupo"]]
+        insignias.append(html.Span(f"{ico} {txt}", className="insignia", style={"background": color}))
+    foto = (html.Figure(className="ficha-foto", children=[
+        html.Img(src=info["foto"], alt=f"Foto de {info['nombre']}"),
+        html.Figcaption(html.A(info["credito"], href=info["obs"], target="_blank"))])
+        if info else html.Div("🐾", className="ficha-foto ficha-sin-foto"))
+    return html.Div(className="ficha", children=[
+        foto,
+        html.Div(className="ficha-texto", children=[
+            html.H3(info["nombre"] if info else nombre(sp)),
+            html.P(sp, className="cientifico"),
+            html.Div(insignias, className="insignias"),
+            html.P(frase, className="ficha-frase"),
+            dcc.Graph(figure=fig_periodos(k, n), config=CONFIG),
+            html.P(f"De cada 1,000 fotos de mamíferos. Fotos reales: {int(n['antes'])} → {int(n['durante'])} → "
+                   f"{int(n['despues'])}.", className="nota"),
+            html.Div(className="dato", children=[html.B("🤓 ¿Sabías que…? "), info["dato"]]) if info else None,
+        ]),
+    ])
+
+
+def tarjetas(id_, especies, valor):
+    """Selector de tarjetas con foto (RadioItems con apariencia de cartas)."""
+    opciones = []
+    for sp in especies:
+        info = PROTAGONISTAS[sp]
+        c = cambio(K_PEN.loc[sp, "antes"], K_PEN.loc[sp, "durante"])
+        opciones.append({"value": info["clave"], "label": html.Div(className="carta", children=[
+            html.Img(src=info["foto"], alt=""),
+            html.Span(info["nombre"], className="carta-nombre"),
+            html.Span(txt_cambio(c), className="carta-cambio " + ("sube" if (c or 0) >= 0 else "baja")),
+        ])})
+    return dcc.RadioItems(id=id_, options=opciones, value=valor, className="cartas", inline=True)
+
+
+def capitulo(num, emoji, titulo, intro, *hijos, clase=""):
+    return html.Section(className=f"capitulo {clase}", children=[
+        html.Div(className="cap-enc", children=[
+            html.Span(num, className="cap-num"),
+            html.H2([html.Span(emoji, className="cap-emoji"), titulo]),
+        ]),
+        html.P(intro, className="cap-intro"),
+        *hijos,
+    ])
+
+
+def boton(id_, texto, clase="btn"):
+    return html.Button(texto, id=id_, n_clicks=0, className=clase)
+
+
+# ─────────────────────────── 5. LAYOUT ────────────────────────────
+app = Dash(__name__, title="La península sin turistas", external_stylesheets=[FUENTES_CSS],
+           suppress_callback_exceptions=True)
 server = app.server  # para gunicorn
 
+SELVA = [sp for sp, v in PROTAGONISTAS.items() if v["grupo"] == "selva" and v["clave"] != "zorrillo"]
+TURISTAS = [sp for sp, v in PROTAGONISTAS.items() if v["grupo"] == "turistas"]
+ZORRILLO = CLAVE_A_SP["zorrillo"]
+EJ_COATI = K_PEN.loc["Nasua narica", "antes"]
 
-def kpi(id_, etiqueta):
-    return html.Div(className="kpi", children=[
-        html.Div(id=id_, className="kpi-valor"),
-        html.Div(etiqueta, className="kpi-etiqueta"),
-    ])
-
-
-def capitulo(num, titulo, pregunta, cuerpo, id_insight):
-    return html.Section(className="capitulo", children=[
-        html.Div(className="cap-encabezado", children=[
-            html.Span(f"Capítulo {num}", className="cap-num"),
-            html.H2(titulo),
-            html.P(pregunta, className="cap-pregunta"),
-            html.P(id=id_insight, className="insight"),
+app.layout = html.Div(className="pagina", children=[
+    # ── Portada ──
+    html.Header(className="portada", children=[
+        html.Div(className="portada-texto", children=[
+            html.P("Una historia con datos reales · Campeche, Quintana Roo y Yucatán", className="kicker"),
+            html.H1(["La península ", html.Span("sin turistas", className="resalta")]),
+            html.P("En 2020 todos nos quedamos en casa. Las playas, las zonas arqueológicas y los hoteles se "
+                   "vaciaron. ¿Qué hicieron los animales mientras no estábamos? Vamos a descubrirlo con miles "
+                   "de fotos reales tomadas por personas como tú.", className="bajada"),
+            html.A("Empezar la aventura ↓", href="#cap1", className="btn btn-grande"),
         ]),
-        cuerpo,
-    ])
-
-
-opciones_orden = [{"label": f"{ORDENES_ES.get(o, o)} ({o})", "value": o}
-                  for o in ESP.orden.value_counts().index]
-opciones_especie = [{"label": f"{r.nombre_comun} — {r.especie}", "value": int(r.esp_id)}
-                    for r in ESP.sort_values("nombre_comun").itertuples()]
-
-barra_filtros = html.Div(id="filtros", className="filtros", children=[
-    html.Div(className="filtro", children=[html.Label("Grupo (orden)"),
-        dcc.Dropdown(id="f-orden", options=opciones_orden, placeholder="Todos")]),
-    html.Div(className="filtro", children=[html.Label("Familia"),
-        dcc.Dropdown(id="f-familia", placeholder="Todas")]),
-    html.Div(className="filtro", children=[html.Label("Estado"),
-        dcc.Dropdown(id="f-estado", options=ESTADOS, placeholder="Todo México")]),
-    html.Div(className="filtro", children=[html.Label("Riesgo (NOM-059)"),
-        dcc.Dropdown(id="f-nom", options=NOM_ORDEN, placeholder="Cualquiera")]),
-    html.Div(className="filtro filtro-ancho", children=[html.Label("Años de registro"),
-        dcc.RangeSlider(id="f-anios", min=ANIO_MIN, max=ANIO_MAX, step=1,
-                        value=[ANIO_MIN, ANIO_MAX], allowCross=False,
-                        marks={y: str(y) for y in range(1900, ANIO_MAX + 1, 25)},
-                        tooltip={"placement": "bottom"})]),
-    html.Div(className="filtro", children=[html.Label("Tipo de evidencia"),
-        dcc.Checklist(id="f-evidencia", options=EVIDENCIAS, value=EVIDENCIAS,
-                      className="checks", inline=True)]),
-    html.Div(className="filtro filtro-botones", children=[
-        dcc.Checklist(id="f-endemicas", options=[{"label": " Solo endémicas", "value": "si"}],
-                      value=[], className="switch"),
-        html.Button("Limpiar filtros", id="btn-limpiar", className="btn-secundario"),
+        html.Div(className="collage", children=[
+            html.Img(src=PROTAGONISTAS[sp]["foto"], alt=PROTAGONISTAS[sp]["nombre"], className=f"col-{i}")
+            for i, sp in enumerate(["Ateles geoffroyi", ZORRILLO, "Nasua narica"])]),
     ]),
-    html.Div(id="resumen-filtros", className="resumen-filtros"),
-])
 
-PANEL = html.Div(className="pagina", children=[
-    # ── Héroe / gancho ──
-    html.Header(className="heroe", children=[
-        html.P("Red Ciudadana de Mastozoología · campaña #MamíferosDeMiEstado", className="kicker"),
-        html.H1(["Los mamíferos de México: ", html.Em("una historia que todavía estamos escribiendo")]),
-        html.P(className="bajada", children=[
-            "Casi 600 mil registros, más de dos siglos de expediciones y miles de fotos de "
-            "celular. Recorre los cinco capítulos, filtra lo que te dé curiosidad y descubre "
-            "qué especies de tu estado necesitan que alguien vuelva a buscarlas."]),
-        html.Div(className="kpis", children=[
-            kpi("k-especies", "especies registradas"),
-            kpi("k-endemicas", "solo existen en México"),
-            kpi("k-riesgo", "en riesgo según NOM-059"),
-            kpi("k-registros", "registros en el SNIB"),
+    # ── 1. Se vació la península ──
+    html.Div(id="cap1"),
+    capitulo("1", "🏝️", "Se vació la península",
+             "Entre marzo y junio de 2020 casi nadie salía. Adivina: ¿cuántas fotos de mamíferos menos se "
+             "subieron a NaturaLista en la península, comparado con la misma época de 2019?",
+             html.Div(className="opciones", children=[
+                 boton("q1-a", "Casi igual"), boton("q1-b", "Una tercera parte menos"),
+                 boton("q1-c", "¡Ninguna foto!")]),
+             html.Div(id="q1-resp", className="respuesta"),
+             clase="cap-arena"),
+
+    # ── 2. ¿Cómo lo medimos? ──
+    capitulo("2", "🔎", "¿Cómo lo sabemos?",
+             "Cada vez que alguien ve un animal, le toma una foto y la sube a NaturaLista, la ciencia gana un "
+             "registro. Con miles de esas fotos podemos ver qué animales aparecieron más o menos.",
+             html.Div(className="pasos", children=[
+                 html.Div([html.Span("👀"), html.P("Alguien ve un animal")]),
+                 html.Div([html.Span("📸"), html.P("Le toma una foto")]),
+                 html.Div([html.Span("📲"), html.P("La sube a NaturaLista")]),
+                 html.Div([html.Span("🧮"), html.P("Contamos: de cada 1,000 fotos, ¿cuántas eran de cada animal?")]),
+             ]),
+             html.P(["Por ejemplo: antes del encierro, de cada 1,000 fotos de mamíferos en la península, ",
+                     html.B(f"{EJ_COATI:.0f} eran de coatíes"), ". ¡Es el más fotografiado! Contar así es justo: "
+                     "no importa si un año salió más o menos gente."], className="explica"),
+             clase="cap-blanco"),
+
+    # ── 3. La estrella ──
+    capitulo("3", "🦨", "La estrella: el zorrillo manchado yucateco",
+             "Un animal pequeñito que solo vive en esta región. Cuando nos encerramos, se dejó ver como nunca.",
+             html.Div(ficha(ZORRILLO), id="ficha-zorrillo"),
+             clase="cap-rosa"),
+
+    # ── 4. La selva se dejó ver ──
+    capitulo("4", "🌳", "La selva se dejó ver",
+             "Toca una tarjeta para conocer a cada animal y ver cómo cambió durante el encierro.",
+             tarjetas("sel-selva", SELVA, "mono_arana"),
+             html.Div(id="ficha-selva"),
+             clase="cap-verde"),
+
+    # ── 5. Los que extrañaron a los turistas ──
+    capitulo("5", "🏖️", "Los que extrañaron a los turistas",
+             "El coatí es famoso en Cancún, Tulum y las zonas arqueológicas, donde lo fotografían miles de "
+             "visitantes. Adivina: sin turistas, ¿qué pasó con sus fotos?",
+             html.Div(className="opciones", children=[
+                 boton("q2-mas", "📈 Aparecieron más"), boton("q2-menos", "📉 Aparecieron menos")]),
+             html.Div(id="q2-resp", className="respuesta"),
+             html.Div(id="turistas-bloque", className="oculto", children=[
+                 tarjetas("sel-turistas", TURISTAS, "coati"),
+                 html.Div(id="ficha-turistas"),
+             ]),
+             clase="cap-naranja"),
+
+    # ── 6. La sorpresa del mar ──
+    capitulo("6", "🌊", "La sorpresa del mar",
+             "Sin lanchas ni turistas, el mar de la península se quedó tranquilo. ¿Quién aprovechó?",
+             boton("btn-mar", "🫧 Descubrir quién", "btn btn-mar"),
+             html.Div(id="ficha-mar"),
+             clase="cap-azul"),
+
+    # ── 7. Tu estado ──
+    capitulo("7", "📍", "¿Y en tu estado?",
+             "Elige tu estado para ver qué animales se dejaron ver más y cuáles se escondieron. "
+             "Toca una barra para conocer a ese animal.",
+             dcc.RadioItems(id="sel-estado", value="Yucatán", className="estados", inline=True, options=[
+                 {"value": e, "label": html.Span([html.Span(ico, className="estado-ico"), e])}
+                 for e, ico in ESTADOS.items()]),
+             html.P(id="estado-resumen", className="estado-resumen"),
+             html.Div(className="estado-grid", children=[
+                 dcc.Graph(id="g-estado", config=CONFIG),
+                 html.Div(id="ficha-estado"),
+             ]),
+             clase="cap-blanco"),
+
+    # ── 8. ¿Volvió todo a la normalidad? ──
+    capitulo("8", "🔄", "¿Volvió todo a la normalidad?",
+             "Presiona cada momento y mira cómo se mueven las barras de nuestros protagonistas.",
+             dcc.RadioItems(id="sel-periodo", value="antes", className="periodos", inline=True, options=[
+                 {"value": p, "label": html.Span([PERIODO_TXT[p], html.Small(PERIODO_ANIOS[p])])}
+                 for p in PERIODOS]),
+             dcc.Graph(id="g-normalidad", config=CONFIG, animate=True, style={"height": "430px"}),
+             html.P(id="normalidad-texto", className="explica"),
+             clase="cap-arena"),
+
+    # ── Misión ──
+    html.Section(className="mision", children=[
+        html.H2("🎒 Tu misión"),
+        html.P("Los animales siguen ahí: en tu patio, en el parque, en la selva y en el mar. Cada foto que "
+               "subes ayuda a la ciencia a saber cómo están. ¡Conviértete en explorador o exploradora!"),
+        html.Ol(className="mision-pasos", children=[
+            html.Li("Sal con un adulto a un parque, patio o reserva."),
+            html.Li("Busca con calma: mira árboles, suelo y huellas."),
+            html.Li("Toma una foto sin acercarte ni molestar al animal."),
+            html.Li("Súbela a NaturaLista y ayuda a identificarlo."),
         ]),
+        html.A("Ir a NaturaLista →", href="https://www.naturalista.mx/", target="_blank", className="btn btn-grande"),
     ]),
-    barra_filtros,
-    html.Main(children=[
-        capitulo(1, "¿Quiénes son?",
-                 "Toca un grupo para entrar a sus familias; toca una familia para filtrar todo el panel.",
-                 html.Div(className="tarjeta", children=[
-                     dcc.RadioItems(id="r-treemap", inline=True, className="radio",
-                                    value="especies",
-                                    options=[{"label": "Número de especies", "value": "especies"},
-                                             {"label": "Número de registros", "value": "registros"}]),
-                     dcc.Graph(id="g-treemap", config=CONFIG, style={"height": "460px"})]),
-                 "i-treemap"),
-        capitulo(2, "¿Dónde viven?",
-                 "Cada cuadro es un estado, todos del mismo tamaño para comparar justo. Toca uno para filtrar.",
-                 html.Div(className="tarjeta", children=[
-                     dcc.RadioItems(id="r-mapa", inline=True, className="radio", value="especies",
-                                    options=[{"label": "Especies", "value": "especies"},
-                                             {"label": "Endémicas", "value": "endemicas"},
-                                             {"label": "En riesgo (NOM-059)", "value": "riesgo"},
-                                             {"label": "Registros", "value": "registros"}]),
-                     dcc.Graph(id="g-mapa", config=CONFIG, style={"height": "430px"}),
-                     html.P("No se muestran registros marinos sin estado asignado "
-                            "(disponibles con el filtro “Mar / sin estado”).", className="nota")]),
-                 "i-mapa"),
-        capitulo(3, "¿Cuáles están en riesgo?",
-                 "Especies por categoría de la NOM-059-SEMARNAT. Toca una barra para filtrar por esa categoría.",
-                 html.Div(className="tarjeta", children=[
-                     dcc.Graph(id="g-riesgo", config=CONFIG, style={"height": "340px"})]),
-                 "i-riesgo"),
-        capitulo(4, "¿Cómo los hemos conocido?",
-                 "Registros por año y tipo de evidencia. Arrastra sobre el gráfico para acotar los años de todo el panel.",
-                 html.Div(className="tarjeta", children=[
-                     dcc.RadioItems(id="r-tiempo", inline=True, className="radio", value="n",
-                                    options=[{"label": "Número de registros", "value": "n"},
-                                             {"label": "Proporción por tipo (%)", "value": "pct"}]),
-                     dcc.Graph(id="g-tiempo", config={**CONFIG, "modeBarButtonsToRemove": ["lasso2d"]},
-                               style={"height": "380px"})]),
-                 "i-tiempo"),
-        capitulo(5, "Las especies que necesitan tus ojos",
-                 "Elige una vista, toca una especie (o búscala) y abre su ficha.",
-                 html.Div(className="tarjeta dos-columnas", children=[
-                     html.Div(children=[
-                         dcc.RadioItems(id="r-ranking", inline=True, className="radio",
-                                        value="olvidadas",
-                                        options=[{"label": "Olvidadas", "value": "olvidadas"},
-                                                 {"label": "Menos registradas", "value": "raras"},
-                                                 {"label": "Más registradas", "value": "comunes"}]),
-                         dcc.Graph(id="g-ranking", config=CONFIG, style={"height": "520px"}),
-                     ]),
-                     html.Div(className="ficha", children=[
-                         dcc.Dropdown(id="f-especie", options=opciones_especie,
-                                      placeholder="🔍 Buscar especie por nombre…"),
-                         html.Div(id="ficha-cabecera"),
-                         dcc.Graph(id="g-ficha-tiempo", config=CONFIG, style={"height": "200px"}),
-                         dcc.Graph(id="g-ficha-estados", config=CONFIG, style={"height": "240px"}),
-                     ]),
-                 ]),
-                 "i-ranking"),
-        # ── Llamada a la acción ──
-        html.Section(className="cta", children=[
-            html.H2("Tu turno"),
-            html.P(id="cta-texto"),
-            html.A("Sube tu observación a NaturaLista →", href="https://www.naturalista.mx/",
-                   target="_blank", className="btn-primario"),
-        ]),
-        html.Details(className="tabla-datos", children=[
-            html.Summary("Ver los datos de las especies filtradas (tabla)"),
-            html.Div(id="tabla"),
-        ]),
-    ]),
+
     html.Footer(children=[
-        html.P(["Fuente: CONABIO, Sistema Nacional de Información sobre Biodiversidad (SNIB), "
-                "ejemplares de mamíferos, corte 2026-03-01. Se incluyen solo registros en México, "
-                "identificados a especie y no fósiles. Escenario y organización ficticios con fines "
-                "académicos (examen UA2)."]),
+        html.P(["📊 Datos: CONABIO, Sistema Nacional de Información sobre Biodiversidad (SNIB), ejemplares de "
+                "mamíferos, corte 2026-03-01. Se usan las fotos de ciencia ciudadana (NaturaLista/iNaturalist) "
+                "tomadas en Campeche, Quintana Roo y Yucatán. Antes = 2018–2019, durante = 2020–2021, "
+                "después = 2022–2023."]),
+        html.P(["⚠️ Medimos qué tan seguido aparece cada animal en las fotos (de cada 1,000), no contamos "
+                "animales uno por uno: eso sería un censo. Por eso decimos “se dejó ver más”."]),
+        html.P(["📸 Fotos de iNaturalist con licencia abierta: "] + [
+            html.Span([html.A(v["nombre"], href=v["obs"], target="_blank"), f" {v['credito']}",
+                       "; " if i < len(PROTAGONISTAS) - 1 else "."])
+            for i, v in enumerate(PROTAGONISTAS.values())]),
+        html.P("Proyecto académico (examen UA2). Escenario ficticio de divulgación."),
     ]),
 ])
 
-# ── Navegación entre páginas: / (panel general) y /pandemia (especial) ──
-import pandemia  # noqa: E402  (necesita ESP, MOSAICO y ORDENES_ES ya cargados)
 
-PANDEMIA = pandemia.registrar(app, ESP, MOSAICO, ORDENES_ES)
-PAGINAS = [("/", "🗺️ Mamíferos de México", PANEL),
-           ("/pandemia", "🏠 Cuando México se encerró", PANDEMIA)]
+# ─────────────────────────── 6. CALLBACKS ────────────────────────────
 
-app.layout = html.Div([
-    dcc.Location(id="url"),
-    html.Nav(id="nav", className="nav"),
-    html.Div(id="contenido"),
-])
-app.validation_layout = html.Div([dcc.Location(id="url"), html.Nav(id="nav"), html.Div(id="contenido"),
-                                  PANEL, PANDEMIA])
-
-
-@app.callback(Output("contenido", "children"), Output("nav", "children"), Input("url", "pathname"))
-def enrutar(ruta):
-    ruta = ruta if ruta in {r for r, _, _ in PAGINAS} else "/"
-    nav = [dcc.Link(nombre, href=r, className="nav-link" + (" activa" if r == ruta else ""))
-           for r, nombre, _ in PAGINAS]
-    return next(pag for r, _, pag in PAGINAS if r == ruta), nav
-
-
-# ─────────────────────────── 5. CALLBACKS ────────────────────────────
-FILTROS = [Input("f-orden", "value"), Input("f-familia", "value"), Input("f-estado", "value"),
-           Input("f-nom", "value"), Input("f-endemicas", "value"), Input("f-evidencia", "value"),
-           Input("f-anios", "value")]
-
-
-def a_dict(orden, familia, estado, nom, endemicas, evidencia, anios):
-    return dict(orden=orden, familia=familia, estado=estado, nom=nom,
-                endemicas=bool(endemicas), evidencia=evidencia or [], anios=tuple(anios))
-
-
-@app.callback(Output("f-familia", "options"), Input("f-orden", "value"))
-def opciones_familia(orden):
-    d = ESP if not orden else ESP[ESP.orden == orden]
-    return sorted(d.familia.unique())
-
-
-# --- Interacciones de los gráficos que escriben en los filtros (drill-down) ---
-@app.callback(
-    Output("f-orden", "value"), Output("f-familia", "value"), Output("f-estado", "value"),
-    Output("f-nom", "value"), Output("f-anios", "value"), Output("f-evidencia", "value"),
-    Output("f-endemicas", "value"),
-    Input("g-treemap", "clickData"), Input("g-mapa", "clickData"), Input("g-riesgo", "clickData"),
-    Input("g-tiempo", "relayoutData"), Input("btn-limpiar", "n_clicks"),
-    State("f-orden", "value"), State("f-familia", "value"), State("f-estado", "value"),
-    State("f-nom", "value"),
-    prevent_initial_call=True,
-)
-def clic_en_graficos(c_tree, c_mapa, c_riesgo, relayout, _limpiar, orden, familia, estado, nom):
-    disparador = ctx.triggered_id
-    sin_cambio = [no_update] * 7
-    if disparador == "btn-limpiar":
-        return None, None, None, None, [ANIO_MIN, ANIO_MAX], EVIDENCIAS, []
-
-    if disparador == "g-treemap" and c_tree:
-        nodo = c_tree["points"][0].get("id", "")      # "raiz" | "o/<orden>" | "f/<orden>/<familia>"
-        partes = nodo.split("/")
-        r = sin_cambio.copy()
-        if partes[0] == "raiz":
-            r[0], r[1] = None, None
-        elif partes[0] == "o":
-            # clic en el orden ya activo = subir un nivel (quitar filtro)
-            r[0], r[1] = (None, None) if partes[1] == orden and not familia else (partes[1], None)
-        elif partes[0] == "f":
-            r[0], r[1] = partes[1], (None if partes[2] == familia else partes[2])
-        return r
-
-    if disparador == "g-mapa" and c_mapa:
-        p = c_mapa["points"][0]
-        e = CELDA_A_ESTADO.get((int(p["x"]), int(p["y"])))
-        if e:
-            r = sin_cambio.copy()
-            r[2] = None if e == estado else e
-            return r
-
-    if disparador == "g-riesgo" and c_riesgo:
-        cat = c_riesgo["points"][0]["y"]
-        r = sin_cambio.copy()
-        r[3] = None if cat == nom else cat
-        return r
-
-    if disparador == "g-tiempo" and relayout:
-        r = sin_cambio.copy()
-        if "xaxis.range[0]" in relayout:
-            a0 = max(ANIO_MIN, int(float(str(relayout["xaxis.range[0]"])[:4])))
-            a1 = min(ANIO_MAX, int(float(str(relayout["xaxis.range[1]"])[:4])))
-            r[4] = [a0, a1]
-            return r
-        if relayout.get("xaxis.autorange"):
-            r[4] = [ANIO_MIN, ANIO_MAX]
-            return r
-    return sin_cambio
-
-
-@app.callback(
-    Output("k-especies", "children"), Output("k-endemicas", "children"),
-    Output("k-riesgo", "children"), Output("k-registros", "children"),
-    Output("resumen-filtros", "children"), Output("cta-texto", "children"),
-    Output("tabla", "children"),
-    *FILTROS,
-)
-def actualizar_kpis(*args):
-    f = a_dict(*args)
-    d = filtrar(f)
-    esp = ESP[ESP.esp_id.isin(d.esp_id.unique())]
-    total = len(esp)
-    end = int(esp.endemica.sum())
-    riesgo = int((esp.nom059 != "Sin categoría").sum())
-
-    chips = []
-    etiquetas = {"orden": "Grupo", "familia": "Familia", "estado": "Estado", "nom": "Riesgo"}
-    for k, et in etiquetas.items():
-        if f[k]:
-            v = ORDENES_ES.get(f[k], f[k]) if k == "orden" else f[k]
-            chips.append(html.Span(f"{et}: {v}", className="chip"))
-    if f["endemicas"]:
-        chips.append(html.Span("Solo endémicas", className="chip"))
-    if f["anios"] != (ANIO_MIN, ANIO_MAX):
-        chips.append(html.Span(f"Años {f['anios'][0]}–{f['anios'][1]}", className="chip"))
-    if set(f["evidencia"]) != set(EVIDENCIAS):
-        chips.append(html.Span(f"Evidencia: {len(f['evidencia'])} de 4 tipos", className="chip"))
-    resumen = [html.Span("Viendo: ", className="resumen-et")] + (
-        chips or [html.Span("todo México, todos los mamíferos", className="chip chip-neutro")])
-
-    # Llamada a la acción personalizada con el filtro de estado
-    ult = d[d.anio > 0].groupby("esp_id").anio.max()
-    olvidadas = int((ult < 2000).sum())
-    lugar = f["estado"] or "México"
-    cta = [f"En {lugar} hay ", html.Strong(f"{olvidadas} especies"),
-           " de esta selección cuyo último registro es anterior al año 2000. "
-           "No significa que hayan desaparecido: significa que nadie ha vuelto a documentarlas. "
-           "Una foto con fecha y ubicación es un dato científico."]
-
-    # Tabla accesible (alternativa textual a los gráficos)
-    reg = d.groupby("esp_id").agg(registros=("n", "sum"), ultimo=("anio", "max"))
-    t = esp.merge(reg, left_on="esp_id", right_index=True).sort_values("registros", ascending=False)
-    filas = [html.Tr([html.Td(r.nombre_comun), html.Td(html.I(r.especie)), html.Td(r.orden_es),
-                      html.Td("Sí" if r.endemica else "No"), html.Td(r.nom059),
-                      html.Td(f"{r.registros:,}"), html.Td(r.ultimo or "—")])
-             for r in t.head(100).itertuples()]
-    tabla = html.Table(className="tabla", children=[
-        html.Thead(html.Tr([html.Th(h) for h in
-                            ["Nombre común", "Especie", "Grupo", "Endémica", "NOM-059",
-                             "Registros", "Último año"]])),
-        html.Tbody(filas)]) if filas else html.P("Sin especies.")
-    nota = html.P(f"Mostrando {min(100, len(t))} de {len(t)} especies.", className="nota")
-
-    return (f"{total:,}", f"{end:,}", f"{riesgo:,}", f"{int(d.n.sum()):,}",
-            resumen, cta, [nota, tabla])
-
-
-@app.callback(Output("g-treemap", "figure"), Output("i-treemap", "children"),
-              Input("r-treemap", "value"), *FILTROS)
-def grafico_treemap(metrica, *args):
-    f = a_dict(*args)
-    d = filtrar(f, omitir=("orden", "familia"))
-    if d.empty:
-        return vacio(), ""
-    if metrica == "especies":
-        g = d.groupby(["orden", "orden_es", "familia"]).esp_id.nunique().rename("v").reset_index()
-    else:
-        g = d.groupby(["orden", "orden_es", "familia"]).n.sum().rename("v").reset_index()
-    go_ = g.groupby(["orden", "orden_es"]).v.sum().reset_index()
-    total = go_.v.sum()
-
-    ids = ["raiz"] + [f"o/{o}" for o in go_.orden] + [f"f/{r.orden}/{r.familia}" for r in g.itertuples()]
-    labels = ["Mamíferos"] + list(go_.orden_es) + list(g.familia)
-    parents = [""] + ["raiz"] * len(go_) + [f"o/{o}" for o in g.orden]
-    values = [total] + list(go_.v) + list(g.v)
-    custom = [["raiz", None]] + [["orden", o] for o in go_.orden] + [["familia", fa] for fa in g.familia]
-    # Resaltado del filtro activo: lo no seleccionado se atenúa
-    paleta_orden = ["#16805F", "#2F8F6F", "#4C9F80", "#6AAE91", "#87BCA2", "#A2C9B3",
-                    "#BCD6C4", "#7C9A6D", "#93A97E", "#AAB98F", "#C0C8A2", "#D2D6B5", "#E0E2C8"]
-    col_o = {o: paleta_orden[i % len(paleta_orden)] for i, o in enumerate(go_.sort_values("v", ascending=False).orden)}
-    colores = [C["superficie"]]
-    for o in go_.orden:
-        colores.append(col_o[o] if not f["orden"] or o == f["orden"] else "#E4DED1")
-    for r in g.itertuples():
-        activo = (not f["orden"] or r.orden == f["orden"]) and (not f["familia"] or r.familia == f["familia"])
-        colores.append(col_o[r.orden] if activo else "#E4DED1")
-
-    fig = go.Figure(go.Treemap(
-        ids=ids, labels=labels, parents=parents, values=values, customdata=custom,
-        branchvalues="total", marker=dict(colors=colores, line=dict(color=C["superficie"], width=2)),
-        textfont=dict(family=FUENTE_TEXTO, color="white"),
-        texttemplate="<b>%{label}</b><br>%{value:,}", maxdepth=2,
-        # Si hay un orden filtrado, el treemap "entra" a ese orden y muestra sus familias
-        level=f"o/{f['orden']}" if f["orden"] and f"o/{f['orden']}" in ids else "raiz",
-        hovertemplate="<b>%{label}</b><br>%{value:,} " + metrica +
-                      "<br>%{percentRoot:.1%} del total<extra></extra>",
-        pathbar=dict(visible=False),
-    ))
-    fig.update_layout(template=PLANTILLA, uniformtext=dict(minsize=11, mode="hide"))
-
-    unidad = "especies" if metrica == "especies" else "registros"
-    if f["orden"] and f["orden"] in set(g.orden):
-        # Dentro de un orden, el insight habla de sus familias
-        fam = g[g.orden == f["orden"]].sort_values("v", ascending=False)
-        nombre_o = ORDENES_ES.get(f["orden"], f["orden"])
-        sub = fam.v.sum()
-        return fig, (f"{nombre_o}: {sub:,} {unidad} en {len(fam)} familias. La familia "
-                     f"{fam.familia.iat[0]} aporta {pct(fam.v.iat[0], sub)} del total. "
-                     "Toca una familia para ver dónde viven y cuáles están en riesgo.")
-    top2 = go_.nlargest(2, "v")
-    share = top2.v.sum() / total
-    texto = (f"{top2.orden_es.iat[0]} y {top2.orden_es.iat[1].lower()} suman el {share:.0%} de "
-             f"{'las especies' if metrica == 'especies' else 'los registros'}: los mamíferos de "
-             "México son, sobre todo, pequeños y nocturnos.") if len(top2) == 2 else ""
-    return fig, texto
-
-
-@app.callback(Output("g-mapa", "figure"), Output("i-mapa", "children"),
-              Input("r-mapa", "value"), *FILTROS)
-def grafico_mapa(metrica, *args):
-    f = a_dict(*args)
-    d = filtrar(f, omitir=("estado",))
-    d = d[d.estado.isin(MOSAICO)]
-    if d.empty:
-        return vacio(), ""
-    if metrica == "registros":
-        s = d.groupby("estado").n.sum()
-    elif metrica == "endemicas":
-        s = d[d.endemica].groupby("estado").esp_id.nunique()
-    elif metrica == "riesgo":
-        s = d[d.nom059 != "Sin categoría"].groupby("estado").esp_id.nunique()
-    else:
-        s = d.groupby("estado").esp_id.nunique()
-    s = s.reindex(list(MOSAICO), fill_value=0)
-
-    filas, cols = 5, 10
-    z = [[None] * cols for _ in range(filas)]
-    texto = [[""] * cols for _ in range(filas)]
-    nombres = [[""] * cols for _ in range(filas)]
-    for e, (ab, c, r) in MOSAICO.items():
-        z[r][c] = int(s[e])
-        texto[r][c] = f"<b>{ab}</b><br>{int(s[e]):,}"
-        nombres[r][c] = e
-    fig = go.Figure(go.Heatmap(
-        z=z, x=list(range(cols)), y=list(range(filas)), text=texto, customdata=nombres,
-        texttemplate="%{text}", textfont=dict(size=12, family=FUENTE_TEXTO),
-        colorscale=VERDES, xgap=4, ygap=4, showscale=True,
-        colorbar=dict(thickness=10, len=0.7, outlinewidth=0, tickfont_size=11),
-        hovertemplate="<b>%{customdata}</b><br>%{z:,}<extra></extra>", hoverongaps=False,
-    ))
-    if f["estado"] in MOSAICO:
-        _, c, r = MOSAICO[f["estado"]]
-        fig.add_shape(type="rect", x0=c - 0.5, x1=c + 0.5, y0=r - 0.5, y1=r + 0.5,
-                      line=dict(color=C["ocre"], width=4))
-    fig.update_layout(template=PLANTILLA)
-    fig.update_xaxes(visible=False, range=[-0.6, cols - 0.4])
-    fig.update_yaxes(visible=False, autorange="reversed", scaleanchor="x")
-
-    etiqueta = {"especies": "especies", "endemicas": "especies endémicas",
-                "riesgo": "especies en riesgo", "registros": "registros"}[metrica]
-    top = s.nlargest(2)
-    bajo = s[s > 0].nsmallest(1)
-    txt = (f"{top.index[0]} ({top.iat[0]:,}) y {top.index[1]} ({top.iat[1]:,}) encabezan en "
-           f"{etiqueta}; {bajo.index[0]} queda al final con {bajo.iat[0]:,}. "
-           "Más registros no siempre es más diversidad: también refleja dónde se ha buscado.")
-    return fig, txt
-
-
-@app.callback(Output("g-riesgo", "figure"), Output("i-riesgo", "children"), *FILTROS)
-def grafico_riesgo(*args):
-    f = a_dict(*args)
-    d = filtrar(f, omitir=("nom",))
-    if d.empty:
-        return vacio(), ""
-    esp = ESP[ESP.esp_id.isin(d.esp_id.unique())]
-    t = esp.groupby(["nom059", "endemica"]).size().unstack(fill_value=0).reindex(NOM_ORDEN, fill_value=0)
-    for col in (True, False):
-        if col not in t:
-            t[col] = 0
-    fig = go.Figure()
-    for endem, nombre, opac in ((True, "Endémicas de México", 1.0), (False, "También fuera de México", 0.55)):
-        colores = [NOM_COL[c] if not f["nom"] or c == f["nom"] else "#E4DED1" for c in t.index]
-        fig.add_bar(y=t.index, x=t[endem], name=nombre, orientation="h",
-                    marker=dict(color=colores, opacity=opac, line=dict(color=C["superficie"], width=2),
-                                pattern=dict(shape="" if endem else "/", fgcolor="white", size=6)),
-                    text=t[endem].where(t[endem] > 0, ""), textposition="inside",
-                    insidetextanchor="middle",
-                    textfont=dict(color="white" if endem else C["tinta"], size=12),
-                    hovertemplate="<b>%{y}</b><br>" + nombre + ": %{x}<extra></extra>")
-    fig.update_layout(template=PLANTILLA, barmode="stack", bargap=0.3,
-                      legend=dict(orientation="h", y=1.12, x=0),
-                      margin=dict(l=10, r=10, t=40, b=50))
-    fig.update_yaxes(autorange="reversed", gridcolor="rgba(0,0,0,0)", automargin=True)
-    fig.update_xaxes(title_text="Número de especies")
-
-    endem = esp[esp.endemica]
-    en_riesgo_end = (endem.nom059 != "Sin categoría").sum()
-    no_end = esp[~esp.endemica]
-    txt = (f"{pct(en_riesgo_end, len(endem))} de las especies endémicas está en alguna categoría de riesgo, "
-           f"frente a {pct((no_end.nom059 != 'Sin categoría').sum(), len(no_end))} de las que también viven en otros países. "
-           "Si desaparecen aquí, desaparecen del planeta.") if len(endem) else ""
-    return fig, txt
-
-
-@app.callback(Output("g-tiempo", "figure"), Output("i-tiempo", "children"),
-              Input("r-tiempo", "value"), *FILTROS)
-def grafico_tiempo(modo, *args):
-    f = a_dict(*args)
-    d = filtrar(f, omitir=("anios",))
-    d = d[(d.anio >= ANIO_MIN)]
-    if d.empty:
-        return vacio(), ""
-    t = d.pivot_table(index="anio", columns="evidencia", values="n", aggfunc="sum", fill_value=0)
-    t = t.reindex(range(ANIO_MIN, ANIO_MAX + 1), fill_value=0)
-    fig = go.Figure()
-    for ev in EVIDENCIAS:
-        if ev in t and t[ev].sum() > 0:
-            fig.add_scatter(x=t.index, y=t[ev], name=ev, mode="lines", stackgroup="uno",
-                            groupnorm="percent" if modo == "pct" else "",
-                            line=dict(width=1.5, color=EVIDENCIA_COL[ev]),
-                            hovertemplate=ev + (": %{y:.0f} %<extra></extra>" if modo == "pct" else ": %{y:,}<extra></extra>"))
-    a0, a1 = f["anios"]
-    if (a0, a1) != (ANIO_MIN, ANIO_MAX):
-        fig.add_vrect(x0=a0, x1=a1, fillcolor=C["ocre"], opacity=0.08, line_width=0)
-    fig.update_layout(template=PLANTILLA, hovermode="x unified", dragmode="zoom",
-                      legend=dict(orientation="h", y=1.12, x=0),
-                      margin=dict(l=10, r=10, t=40, b=10))
-    fig.update_yaxes(title_text="% de registros del año" if modo == "pct" else "Registros por año",
-                     fixedrange=True, automargin=True)
-    fig.update_xaxes(range=[a0 - 0.5, a1 + 0.5] if (a0, a1) != (ANIO_MIN, ANIO_MAX) else None)
-
-    obs = t.get("Observación en campo", pd.Series(0, index=t.index))
-    mus = t.get("Ejemplar de museo", pd.Series(0, index=t.index))
-    reciente = t.loc[2015:].sum()
-    if reciente.sum() > 0:
-        ganador = reciente.idxmax()
-        txt = (f"Durante el siglo XX, los museos construyeron el conocimiento ({int(mus.loc[:1999].sum()):,} ejemplares). "
-               f"Desde 2015, la evidencia dominante es “{ganador.lower()}” ({pct(reciente.max(), reciente.sum())} de los registros): "
-               f"{int(obs.loc[2015:].sum()):,} observaciones, muchas hechas con un celular.")
-    else:
-        txt = "No hay registros recientes (2015 en adelante) para esta selección: una oportunidad para la ciencia ciudadana."
-    return fig, txt
-
-
-@app.callback(Output("g-ranking", "figure"), Output("i-ranking", "children"),
-              Input("r-ranking", "value"), *FILTROS)
-def grafico_ranking(vista, *args):
-    f = a_dict(*args)
-    d = filtrar(f)
-    if d.empty:
-        return vacio(), ""
-    g = d.groupby("esp_id").agg(registros=("n", "sum"), ultimo=("anio", "max")).reset_index()
-    g = g.merge(ESP, on="esp_id")
-    if vista in ("olvidadas", "raras"):
-        g = g[~g.exotica]          # las especies exóticas no forman parte de la historia de conservación
-    if vista == "olvidadas":
-        g = g[g.ultimo > 0]
-        g["valor"] = ANIO_MAX - g.ultimo
-        g = g.sort_values(["valor", "registros"], ascending=[False, True]).head(15)
-        eje, fmt = "Años desde el último registro", "%{x} años (último: %{customdata[2]})"
-    elif vista == "raras":
-        g["valor"] = g.registros
-        g = g.sort_values("registros").head(15)
-        eje, fmt = "Registros totales", "%{x:,} registros"
-    else:
-        g["valor"] = g.registros
-        g = g.sort_values("registros", ascending=False).head(15)
-        eje, fmt = "Registros totales", "%{x:,} registros"
-    g = g.iloc[::-1]
-    etiquetas = [f"{n[:28]}{'…' if len(n) > 28 else ''}{' ★' if e else ''}"
-                 for n, e in zip(g.nombre_comun, g.endemica)]
+@app.callback(Output("q1-resp", "children"),
+              Input("q1-a", "n_clicks"), Input("q1-b", "n_clicks"), Input("q1-c", "n_clicks"),
+              prevent_initial_call=True)
+def adivinanza_vacio(*_):
+    acierto = ctx.triggered_id == "q1-b"
     fig = go.Figure(go.Bar(
-        y=etiquetas, x=g.valor, orientation="h",
-        marker=dict(color=[NOM_COL[c] for c in g.nom059], line=dict(color=C["tinta"], width=0.5)),
-        customdata=list(zip(g.esp_id, g.especie, g.ultimo, g.nom059)),
-        hovertemplate="<b>%{y}</b><br><i>%{customdata[1]}</i><br>" + fmt +
-                      "<br>NOM-059: %{customdata[3]}<extra></extra>",
-    ))
-    fig.update_layout(template=PLANTILLA, bargap=0.25, margin=dict(l=10, r=20, t=10, b=40))
-    fig.update_xaxes(title_text=eje)
-    fig.update_yaxes(gridcolor="rgba(0,0,0,0)", tickfont_size=12, automargin=True)
-
-    texto = ("Color = categoría de riesgo NOM-059 · ★ = endémica. ")
-    if vista == "olvidadas" and len(g):
-        r = g.iloc[-1]
-        nombre = r.especie if r.nombre_comun == r.especie else f"{r.nombre_comun.capitalize()} ({r.especie})"
-        if r.extinta or r.iucn == "EX" or r.nom059.startswith("Probablemente"):
-            texto += (f"{nombre} no se registra desde {r.ultimo} y se considera extinta: "
-                      "ese es el final que queremos evitar para las demás.")
-        else:
-            texto += (f"{nombre} no se registra desde {r.ultimo}. "
-                      "¿Seguirá ahí? Solo hay una forma de saberlo.")
-    return fig, texto
+        x=["Primavera 2019<br>(normal)", "Primavera 2020<br>(encierro)"], y=[PRIM_19, PRIM_20],
+        marker=dict(color=[C["antes"], C["durante"]], cornerradius=10),
+        text=[f"<b>{PRIM_19}</b> fotos", f"<b>{PRIM_20}</b> fotos"], textposition="outside", cliponaxis=False,
+        textfont=dict(size=17), hovertemplate="%{y} fotos de mamíferos<extra></extra>"))
+    fig.update_layout(template=PLANTILLA, height=280, bargap=0.45, margin=dict(l=0, r=0, t=30, b=0))
+    fig.update_yaxes(visible=False, range=[0, PRIM_19 * 1.25])
+    fig.update_xaxes(showgrid=False, tickfont=dict(size=14))
+    return [
+        html.P(("🎉 ¡Correcto! " if acierto else "🤔 ¡Casi! ") +
+               f"Se subieron {abs(CAIDA)} % menos fotos: de {PRIM_19} a {PRIM_20}. Sin gente afuera, había "
+               "menos ojos mirando… pero los animales seguían ahí.", className="acierto" if acierto else "fallo"),
+        dcc.Graph(figure=fig, config=CONFIG),
+    ]
 
 
-@app.callback(Output("f-especie", "value"), Input("g-ranking", "clickData"), prevent_initial_call=True)
-def clic_ranking(c):
-    return int(c["points"][0]["customdata"][0]) if c else no_update
+@app.callback(Output("ficha-selva", "children"), Input("sel-selva", "value"))
+def ver_selva(clave):
+    return ficha(CLAVE_A_SP[clave])
 
 
-def insignia(texto, clase):
-    return html.Span(texto, className=f"insignia {clase}")
+@app.callback(Output("q2-resp", "children"), Output("turistas-bloque", "className"),
+              Input("q2-mas", "n_clicks"), Input("q2-menos", "n_clicks"), prevent_initial_call=True)
+def adivinanza_coati(*_):
+    c = cambio(K_PEN.loc["Nasua narica", "antes"], K_PEN.loc["Nasua narica", "durante"])
+    acierto = ctx.triggered_id == "q2-menos"
+    msg = (("🎉 ¡Correcto! " if acierto else "🤔 ¡Casi! ") +
+           f"El coatí apareció {txt_cambio(c).replace('−', '')} menos en las fotos durante el encierro. "
+           "Sin turistas en playas y pirámides, casi nadie se lo topaba.")
+    return html.P(msg, className="acierto" if acierto else "fallo"), "visible"
 
 
-@app.callback(Output("ficha-cabecera", "children"), Output("g-ficha-tiempo", "figure"),
-              Output("g-ficha-estados", "figure"), Input("f-especie", "value"), Input("f-estado", "value"))
-def ficha_especie(esp_id, estado_sel):
-    if esp_id is None:
-        msg = vacio("Toca una barra del ranking o busca una especie para ver su ficha.")
-        return html.Div(className="ficha-vacia", children=[
-            html.P("🦊 Ficha de especie"),
-            html.P("Aquí verás su estatus de conservación, cuándo se ha registrado y en qué estados.")
-        ]), msg, vacio("")
-    e = ESP[ESP.esp_id == esp_id].iloc[0]
-    d = DF[DF.esp_id == esp_id]
-    insignias = []
-    if e.endemica:
-        insignias.append(insignia("★ Endémica de México", "ins-endemica"))
-    insignias.append(insignia(f"NOM-059: {e.nom059}", "ins-nom"))
-    if e.iucn:
-        insignias.append(insignia(f"UICN: {e.iucn}", "ins-neutra"))
-    if e.cites:
-        insignias.append(insignia(f"CITES Apéndice {e.cites}", "ins-neutra"))
-    if e.exotica:
-        insignias.append(insignia("Exótica", "ins-neutra"))
-    ult = int(d[d.anio > 0].anio.max()) if (d.anio > 0).any() else None
-    cab = html.Div(children=[
-        html.H3(e.nombre_comun.capitalize()),
-        html.P(html.I(e.especie), className="cientifico"),
-        html.P(f"{e.orden_es} · familia {e.familia} · {e.ambiente.lower()}", className="nota"),
-        html.Div(insignias, className="insignias"),
-        html.P([html.Strong(f"{int(d.n.sum()):,} registros"),
-                f" en {d[d.estado.isin(MOSAICO)].estado.nunique()} estados · último registro: {ult or 'sin fecha'}"]),
-    ])
-    t = d[d.anio >= ANIO_MIN].groupby("anio").n.sum().reindex(range(ANIO_MIN, ANIO_MAX + 1), fill_value=0)
-    f1 = go.Figure(go.Bar(x=t.index, y=t.values, marker_color=C["bosque"],
-                          hovertemplate="%{x}: %{y:,} registros<extra></extra>"))
-    f1.update_layout(template=PLANTILLA, margin=dict(l=10, r=10, t=30, b=10), bargap=0,
-                     title=dict(text="Registros por año", font=dict(size=13), x=0, y=0.97))
-    f1.update_yaxes(fixedrange=True)
+@app.callback(Output("ficha-turistas", "children"), Input("sel-turistas", "value"))
+def ver_turistas(clave):
+    return ficha(CLAVE_A_SP[clave])
 
-    s = d.groupby("estado").n.sum().sort_values(ascending=False).head(8).iloc[::-1]
-    col = [C["ocre"] if st == estado_sel else "#9CC9AE" for st in s.index]
-    f2 = go.Figure(go.Bar(y=s.index, x=s.values, orientation="h", marker_color=col,
-                          hovertemplate="%{y}: %{x:,} registros<extra></extra>"))
-    f2.update_layout(template=PLANTILLA, margin=dict(l=10, r=10, t=30, b=10),
-                     title=dict(text="Estados con más registros", font=dict(size=13), x=0, y=0.97))
-    f2.update_yaxes(gridcolor="rgba(0,0,0,0)", automargin=True)
-    return cab, f1, f2
+
+@app.callback(Output("ficha-mar", "children"), Output("btn-mar", "className"),
+              Input("btn-mar", "n_clicks"), prevent_initial_call=True)
+def ver_mar(_):
+    return ficha(CLAVE_A_SP["delfin"]), "btn btn-mar oculto"
+
+
+@app.callback(Output("g-estado", "figure"), Output("estado-resumen", "children"), Input("sel-estado", "value"))
+def grafica_estado(estado):
+    n, k, tot = por_mil(D[D.estado == estado])
+    ok = n[(n.antes >= 8) & (n.durante >= 8)].index  # evita saltos de especies con poquísimas fotos
+    k = k.loc[ok].copy()
+    k["dif"] = k.durante - k.antes
+    sube = k.sort_values("dif", ascending=False).head(4)
+    baja = k.sort_values("dif").head(3)
+    t = pd.concat([baja.iloc[::-1], sube.iloc[::-1]])  # Plotly dibuja de abajo hacia arriba
+    t = t[~t.index.duplicated()]
+    etiquetas = [("⭐ " if sp in ENDEMICAS else "") + nombre(sp) for sp in t.index]
+    fig = go.Figure()
+    # En barras horizontales agrupadas la primera traza queda abajo: dibujamos 'durante' primero
+    fig.add_bar(y=etiquetas, x=t.durante, orientation="h", name="Durante el encierro", customdata=list(t.index),
+                marker=dict(color=C["durante"], cornerradius=6),
+                hovertemplate="<b>%{y}</b><br>Durante: %{x:.1f} de cada 1,000<br><i>Toca para conocerlo</i>"
+                              "<extra></extra>")
+    fig.add_bar(y=etiquetas, x=t.antes, orientation="h", name="Antes", customdata=list(t.index),
+                marker=dict(color=C["antes"], cornerradius=6),
+                hovertemplate="<b>%{y}</b><br>Antes: %{x:.1f} de cada 1,000<extra></extra>")
+    fig.update_layout(template=PLANTILLA, barmode="group", bargap=0.28, bargroupgap=0.06, height=470,
+                      showlegend=True, legend=dict(orientation="h", y=1.07, x=0, font=dict(size=13), traceorder="reversed"),
+                      margin=dict(l=0, r=10, t=40, b=10))
+    fig.update_yaxes(showgrid=False, tickfont=dict(size=13))
+    fig.update_xaxes(title_text="de cada 1,000 fotos de mamíferos", title_font_size=12)
+    aviso = " Ojo: aquí hay pocas fotos, así que los cambios pueden ser casualidad." if tot["antes"] < 500 else ""
+    resumen = (f"{ESTADOS[estado]} En {estado} la gente subió {int(tot['antes']):,} fotos de mamíferos antes del "
+               f"encierro, {int(tot['durante']):,} durante y {int(tot['despues']):,} después.{aviso}")
+    return fig, resumen
+
+
+@app.callback(Output("ficha-estado", "children"), Input("g-estado", "clickData"), Input("sel-estado", "value"))
+def ficha_estado(click, estado):
+    if ctx.triggered_id == "g-estado" and click:
+        return ficha(click["points"][0]["customdata"], estado)
+    return html.Div(className="ficha-vacia", children=[
+        html.Span("👈"), html.P("Toca una barra para conocer a ese animal.")])
+
+
+ORDEN_NORMALIDAD = sorted(PROTAGONISTAS, key=lambda sp: K_PEN.loc[sp, "antes"])
+
+
+@app.callback(Output("g-normalidad", "figure"), Output("normalidad-texto", "children"),
+              Input("sel-periodo", "value"))
+def normalidad(periodo):
+    etiquetas = [PROTAGONISTAS[sp]["nombre"] for sp in ORDEN_NORMALIDAD]
+    valores = [K_PEN.loc[sp, periodo] for sp in ORDEN_NORMALIDAD]
+    fig = go.Figure(go.Bar(
+        y=etiquetas, x=valores, orientation="h", marker=dict(color=C[periodo], cornerradius=6),
+        text=[f"{v:.1f}" for v in valores], textposition="outside", cliponaxis=False,
+        hovertemplate="<b>%{y}</b><br>%{x:.1f} de cada 1,000 fotos<extra></extra>"))
+    maximo = float(K_PEN.loc[ORDEN_NORMALIDAD].max().max())
+    fig.update_layout(template=PLANTILLA, height=430, margin=dict(l=0, r=30, t=10, b=10),
+                      transition=dict(duration=650, easing="cubic-in-out"))
+    fig.update_xaxes(range=[0, maximo * 1.15], title_text="de cada 1,000 fotos de mamíferos", title_font_size=12)
+    fig.update_yaxes(showgrid=False, tickfont=dict(size=14))
+    textos = {
+        "antes": "Así era antes del encierro: el coatí era, por mucho, el más fotografiado.",
+        "durante": "Durante el encierro: el coatí bajó y animales de la selva como el mono araña, el armadillo "
+                   "y el zorrillo yucateco subieron.",
+        "despues": "Después: con los turistas de regreso, el coatí y el mapache de Cozumel volvieron a subir y "
+                   "el zorrillo regresó a lo de antes. Algunos, como el armadillo y el pecarí, siguieron subiendo.",
+    }
+    return fig, textos[periodo]
 
 
 if __name__ == "__main__":

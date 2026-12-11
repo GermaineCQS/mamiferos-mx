@@ -1,21 +1,27 @@
-# Mamíferos de México — una historia que todavía estamos escribiendo
+# La península sin turistas
 
-Panel narrativo e interactivo en **Dash** sobre los ejemplares de mamíferos del
-**SNIB (CONABIO, corte 2026‑03‑01)**. Examen extemporáneo UA2.
+Historia interactiva en **Dash** para estudiantes de secundaria y prepa: ¿qué mamíferos se dejaron
+ver en **Campeche, Quintana Roo y Yucatán** antes, durante y después del encierro por COVID‑19?
+Datos del **SNIB (CONABIO, corte 2026‑03‑01)**. Examen extemporáneo UA2.
 
-**Panel en línea:** https://mamiferos-mx.onrender.com · Especial pandemia: https://mamiferos-mx.onrender.com/pandemia  
+**En línea:** https://mamiferos-mx.onrender.com  
 **Código:** https://github.com/GermaineCQS/mamiferos-mx
 
 ## Qué es
 
-Una campaña ficticia, **#MamíferosDeMiEstado**, invita a jóvenes de 18–30 años a descubrir que
-México tiene 685 especies de mamíferos (201 endémicas, 236 en riesgo), que gran parte del
-conocimiento reciente lo generan personas con un celular, y que hay especies en su estado que
-nadie ha vuelto a registrar en décadas.
+Una sola página contada en 8 capítulos, con adivinanzas, tarjetas con foto de cada animal, datos
+curiosos, un selector de estado con *drill‑down* (clic en una barra → ficha del animal) y una
+animación antes / durante / después. Termina con una misión: subir tus propias fotos a NaturaLista.
 
-Cinco capítulos con filtrado cruzado: treemap taxonómico, mapa de mosaicos por estado, barras de
-riesgo NOM‑059, serie de tiempo por tipo de evidencia, ranking de especies "olvidadas" con ficha de
-especie, y llamada a la acción personalizada.
+**Cómo medimos:** de cada 1,000 fotos de mamíferos que la gente subió, ¿cuántas eran de cada especie?
+Es una proporción (no la engaña que en 2020 saliera menos gente) y **no es un censo**: por eso la
+página dice «se dejó ver más», no «hay más animales».
+
+Fotos: iNaturalist, observaciones hechas en la península con licencia CC BY / CC BY‑NC (créditos al
+pie de la página).
+
+> Las versiones anteriores (panel «Mamíferos de México» y la página `/pandemia`) siguen en el historial
+> de git; la decisión del rediseño está en la memoria (D11).
 
 ## Documentación
 
