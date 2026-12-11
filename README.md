@@ -3,13 +3,13 @@
 Panel narrativo e interactivo en **Dash** sobre los ejemplares de mamíferos del
 **SNIB (CONABIO, corte 2026‑03‑01)**. Examen extemporáneo UA2.
 
-**Panel en línea:** https://mamiferos-mx.onrender.com  
+**Panel en línea:** https://mamiferos-mx.onrender.com · Especial pandemia: https://mamiferos-mx.onrender.com/pandemia  
 **Código:** https://github.com/GermaineCQS/mamiferos-mx
 
 ## Qué es
 
 Una campaña ficticia, **#MamíferosDeMiEstado**, invita a jóvenes de 18–30 años a descubrir que
-México tiene 685 especies de mamíferos (252 endémicas, 236 en riesgo), que gran parte del
+México tiene 685 especies de mamíferos (201 endémicas, 236 en riesgo), que gran parte del
 conocimiento reciente lo generan personas con un celular, y que hay especies en su estado que
 nadie ha vuelto a registrar en décadas.
 

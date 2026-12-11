@@ -139,6 +139,7 @@ def vacio(msg="Sin datos para esta combinación de filtros. Prueba a quitar algu
 app = Dash(
     __name__,
     title="Mamíferos de México",
+    suppress_callback_exceptions=True,  # hay dos páginas: no todos los componentes existen a la vez
     external_stylesheets=[
         "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700"
         "&family=Nunito+Sans:wght@400;600;800&display=swap"
@@ -196,7 +197,7 @@ barra_filtros = html.Div(id="filtros", className="filtros", children=[
     html.Div(id="resumen-filtros", className="resumen-filtros"),
 ])
 
-app.layout = html.Div(className="pagina", children=[
+PANEL = html.Div(className="pagina", children=[
     # ── Héroe / gancho ──
     html.Header(className="heroe", children=[
         html.P("Red Ciudadana de Mastozoología · campaña #MamíferosDeMiEstado", className="kicker"),
@@ -288,6 +289,30 @@ app.layout = html.Div(className="pagina", children=[
                 "académicos (examen UA2)."]),
     ]),
 ])
+
+# ── Navegación entre páginas: / (panel general) y /pandemia (especial) ──
+import pandemia  # noqa: E402  (necesita ESP, MOSAICO y ORDENES_ES ya cargados)
+
+PANDEMIA = pandemia.registrar(app, ESP, MOSAICO, ORDENES_ES)
+PAGINAS = [("/", "🗺️ Mamíferos de México", PANEL),
+           ("/pandemia", "🏠 Cuando México se encerró", PANDEMIA)]
+
+app.layout = html.Div([
+    dcc.Location(id="url"),
+    html.Nav(id="nav", className="nav"),
+    html.Div(id="contenido"),
+])
+app.validation_layout = html.Div([dcc.Location(id="url"), html.Nav(id="nav"), html.Div(id="contenido"),
+                                  PANEL, PANDEMIA])
+
+
+@app.callback(Output("contenido", "children"), Output("nav", "children"), Input("url", "pathname"))
+def enrutar(ruta):
+    ruta = ruta if ruta in {r for r, _, _ in PAGINAS} else "/"
+    nav = [dcc.Link(nombre, href=r, className="nav-link" + (" activa" if r == ruta else ""))
+           for r, nombre, _ in PAGINAS]
+    return next(pag for r, _, pag in PAGINAS if r == ruta), nav
+
 
 # ─────────────────────────── 5. CALLBACKS ────────────────────────────
 FILTROS = [Input("f-orden", "value"), Input("f-familia", "value"), Input("f-estado", "value"),

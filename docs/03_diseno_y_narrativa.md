@@ -7,10 +7,10 @@ capítulo**, en el orden en que una persona curiosa las haría:
 
 | Momento | Sección | Pregunta | Mensaje clave (se recalcula con filtros) |
 |---|---|---|---|
-| **Gancho** | Héroe + KPI | — | "685 especies, 252 solo existen en México, 236 en riesgo". Título con tensión: *una historia que todavía estamos escribiendo*. |
+| **Gancho** | Héroe + KPI | — | "685 especies, 201 solo existen en México, 236 en riesgo". Título con tensión: *una historia que todavía estamos escribiendo*. |
 | **Contexto** | Cap. 1 ¿Quiénes son? | ¿Qué tipo de mamíferos hay? | Roedores y murciélagos suman 68 % de las especies: son sobre todo pequeños y nocturnos (rompe la idea de "mamífero = jaguar"). |
 | **Contexto personal** | Cap. 2 ¿Dónde viven? | ¿Qué hay en *mi* estado? | Oaxaca y Chiapas encabezan; pero más registros también reflejan dónde se ha buscado (sesgo de muestreo). |
-| **Conflicto** | Cap. 3 ¿Cuáles están en riesgo? | ¿Están en peligro? | 44 % de las endémicas está en riesgo. "Si desaparecen aquí, desaparecen del planeta." |
+| **Conflicto** | Cap. 3 ¿Cuáles están en riesgo? | ¿Están en peligro? | 40 % de las endémicas está en riesgo. "Si desaparecen aquí, desaparecen del planeta." |
 | **Giro** | Cap. 4 ¿Cómo los hemos conocido? | ¿Quién genera este conocimiento? | Antes, museos; desde 2015, 91 % son observaciones en campo — gente con celular. |
 | **Clímax / personalización** | Cap. 5 Las especies que necesitan tus ojos | ¿Qué falta? | Especies "olvidadas" sin registro desde hace décadas, con ficha individual. |
 | **Resolución / llamada a la acción** | Tu turno | ¿Qué puedo hacer? | "En {tu estado} hay N especies sin registro desde 2000" + botón a NaturaLista. |

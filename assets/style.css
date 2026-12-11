@@ -100,3 +100,108 @@ footer { font-size: 12px; color: var(--tinta-suave); padding-top: 24px; border-t
   .filtros { position: static; }
   .cta { padding: 26px 20px; }
 }
+
+/* ═══════════════ Navegación entre páginas ═══════════════ */
+.nav { display: flex; gap: 6px; justify-content: center; padding: 10px 12px 0; flex-wrap: wrap; }
+.nav-link { text-decoration: none; color: var(--tinta-suave); font-weight: 800; font-size: 14px; padding: 8px 16px;
+  border-radius: 999px; border: 1px solid var(--linea); background: var(--superficie); transition: all .15s; }
+.nav-link:hover { color: var(--tinta); border-color: var(--tinta-suave); }
+.nav-link.activa { background: var(--tinta); color: var(--superficie); border-color: var(--tinta); }
+
+/* ═══════════════ Especial: Cuando México se encerró ═══════════════
+   Paleta: fuentes = azul #257DE0 / naranja #F47230 / aqua #00B894 / violeta #6A4CE2 (validada),
+   encierro = frambuesa #D6336C, endémicas = oro #E0A100, cambio = ladrillo ↔ azul.
+   Fondo cálido y tarjetas claras: colorido sin cansar la vista. */
+.pd { --frambuesa: #D6336C; --oro: #E0A100; }
+.pd-heroe { padding: 40px 0 22px; }
+.pd-kicker { color: var(--frambuesa); }
+.pd-heroe h1 em { color: var(--frambuesa); }
+.pd-datos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.pd-dato { background: var(--superficie); border-radius: 18px; padding: 18px 20px; border: 1px solid var(--linea);
+  border-top: 6px solid var(--acento); box-shadow: 0 6px 18px rgba(31, 42, 36, .05); }
+.pd-dato-valor { font-family: var(--serif); font-size: 44px; font-weight: 700; color: var(--acento); line-height: 1.05; }
+.pd-dato:nth-child(2) .pd-dato-valor { color: #C4551C; }   /* naranja oscurecido: texto legible */
+.pd-dato:nth-child(3) .pd-dato-valor { color: #9A6E00; }   /* oro oscurecido: texto legible */
+.pd-dato-etiqueta { font-size: 14px; color: var(--tinta-suave); }
+.pd-periodos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; font-size: 14px; }
+.pd-per { padding: 5px 14px; border-radius: 999px; font-size: 13px; }
+.pd-per-antes { background: #ECE7DC; }
+.pd-per-encierro { background: #FBE1EA; color: #8F1F48; }
+.pd-per-despues { background: #DCEBFA; color: #1B4F8A; }
+.pd-flecha { color: var(--tinta-suave); }
+.pd-per-nota { flex-basis: 100%; font-size: 12px; color: var(--tinta-suave); }
+
+/* Barra de selección fija */
+.pd-barra { position: sticky; top: 0; z-index: 50; background: rgba(246, 241, 231, .96); backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--linea); padding: 12px 0 10px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; }
+.pd-control { flex: 1 1 180px; min-width: 180px; }
+.pd-control-fuentes { flex: 3 1 520px; }
+.pd-control label { display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--tinta-suave); margin-bottom: 4px; }
+.pd-pildoras { display: flex; flex-wrap: wrap; gap: 6px; }
+.pd-pildoras label { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 700; color: var(--tinta);
+  background: var(--superficie); border: 1px solid var(--linea); border-radius: 999px; padding: 5px 12px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; margin: 0; transition: all .15s; }
+.pd-pildoras label:hover { border-color: var(--tinta-suave); }
+.pd-pildoras input { accent-color: var(--tinta); margin: 0; }
+.pd-pildoras i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; }
+.pd-pildoras label:has(input:checked) { border-color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); background: #fff; }
+.pd-pildoras label:has(input:not(:checked)) { opacity: .6; }
+.pd-reset { flex: 0 0 auto; }
+.pd-resumen { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+.pd-chip { color: white; border-radius: 999px; padding: 2px 10px; font-weight: 700; font-size: 12px; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
+
+/* Pasos */
+.pd-paso { padding: 40px 0 6px; }
+.pd-paso-enc { display: flex; gap: 14px; align-items: flex-start; max-width: 820px; }
+.pd-num { flex: 0 0 44px; height: 44px; border-radius: 50%; background: var(--acento); color: white; font-family: var(--serif);
+  font-size: 22px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 4px 10px rgba(0,0,0,.12); }
+.pd-paso h2 { font-family: var(--serif); font-size: 30px; margin: 0 0 4px; line-height: 1.15; }
+.pd-pregunta { color: var(--tinta-suave); margin: 0; font-size: 15px; }
+.pd-insight { font-size: 18px; font-weight: 600; margin: 14px 0 6px; padding: 10px 16px; border-radius: 12px; max-width: 900px;
+  background: color-mix(in srgb, var(--acento) 9%, white); border-left: 5px solid var(--acento); min-height: 1.5em; }
+.pd-pista { font-size: 13px; color: var(--tinta-suave); margin: 0 0 10px; font-weight: 600; }
+.pd .tarjeta { border-radius: 18px; border-top: 4px solid var(--acento); box-shadow: 0 6px 18px rgba(31, 42, 36, .05); }
+.pd-switch label { font-weight: 700; font-size: 14px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center;
+  background: #FFF1E8; border: 1px solid #F8C9AE; border-radius: 999px; padding: 6px 14px; }
+.pd-switch input { accent-color: #F47230; width: 16px; height: 16px; }
+.pd-leyenda-fuentes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 18px; font-size: 13px; margin-top: 6px; }
+.pd-leyenda-fuentes div { display: grid; grid-template-columns: 14px 1fr; column-gap: 8px; }
+.pd-leyenda-fuentes i { width: 14px; height: 14px; border-radius: 4px; grid-row: span 2; margin-top: 3px; }
+.pd-leyenda-fuentes span { color: var(--tinta-suave); font-size: 12px; }
+.pd-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.pd-escala { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; flex-wrap: wrap; }
+.pd-escala-barra { width: 160px; height: 10px; border-radius: 5px;
+  background: linear-gradient(90deg, #8E2B24, #D9776A, #EEEAE2, #7FA6D6, #1F4E8C); }
+.pd-escala .nota { flex-basis: 100%; margin: 0; font-weight: 400; }
+
+/* Endémicos y especies */
+.pd-end, .pd-especies { display: grid; grid-template-columns: 1.1fr 1fr; gap: 22px; }
+.pd-end-lista h4 { font-family: var(--serif); font-size: 18px; margin: 6px 0 10px; }
+.pd-end-fila { margin-bottom: 10px; font-size: 14px; }
+.pd-end-fila i { color: var(--tinta-suave); font-size: 12px; }
+.pd-end-barra { display: flex; align-items: center; gap: 8px; }
+.pd-end-barra span { display: block; height: 12px; border-radius: 0 6px 6px 0; background: var(--oro); min-width: 4px; }
+.pd-end-barra small { color: var(--tinta-suave); font-weight: 700; }
+.pd-ficha { border-left: 1px dashed var(--linea); padding-left: 18px; }
+.pd-ficha h3 { font-family: var(--serif); font-size: 26px; margin: 8px 0 0; }
+
+/* Cierre */
+.pd-cierre { margin: 56px 0 24px; border-radius: 22px; padding: 36px 40px; color: #FFF7F0;
+  background: linear-gradient(135deg, #3B1E4F 0%, #7A1F48 55%, #B8413A 100%); }
+.pd-cierre h2 { font-family: var(--serif); font-size: 32px; margin: 0 0 18px; }
+.pd-aprendizajes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 18px; }
+.pd-aprendizajes div { background: rgba(255, 255, 255, .1); border-radius: 14px; padding: 14px 16px; }
+.pd-aprendizajes span { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: #FFF7F0; color: #7A1F48; font-weight: 800; }
+.pd-aprendizajes p { margin: 8px 0 0; font-size: 15px; }
+.pd-advertencia { background: rgba(0, 0, 0, .18); border-radius: 12px; padding: 12px 16px; font-size: 15px; max-width: 900px; }
+.pd .btn-primario { background: #FFD166; }
+.pd .btn-primario:hover { background: #FFE08F; }
+
+@media (max-width: 1240px) { .pd-barra { position: static; } }
+@media (max-width: 960px) {
+  .pd-dos, .pd-end, .pd-especies, .pd-aprendizajes, .pd-datos { grid-template-columns: 1fr; }
+  .pd-ficha { border-left: 0; padding-left: 0; }
+  .pd-leyenda-fuentes { grid-template-columns: 1fr; }
+}

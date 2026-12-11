@@ -9,9 +9,9 @@ senderismo. El enlace de cada publicación lleva a este panel.
 
 El problema que motiva la campaña sale directamente de los datos del SNIB:
 
-* México alberga **685 especies** de mamíferos registradas, de las cuales **252 son endémicas**
+* México alberga **685 especies** de mamíferos registradas, de las cuales **201 son endémicas**
   (no existen en ningún otro país) y **236 están en alguna categoría de riesgo** de la NOM-059.
-* **44 %** de las especies endémicas está en riesgo, frente a ~29 % de las no endémicas.
+* **40 %** de las especies endémicas está en riesgo, frente a ~32 % de las no endémicas.
 * **100 especies** no tienen un solo registro desde el año 2000: no sabemos si siguen ahí.
 * Desde 2015, **91 %** de los registros nuevos son observaciones en campo, la mayoría tomadas por
   personas con un celular. Es decir: el conocimiento ya depende del público.

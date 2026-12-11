@@ -8,7 +8,7 @@
 | Tiempo | Qué decir | Qué mostrar |
 |---|---|---|
 | 0:00–0:45 | **Escenario y público.** "Imaginé una campaña de una red ciudadana, #MamíferosDeMiEstado, dirigida a jóvenes de 18 a 30 que no son biólogos. El objetivo: que descubran que nuestros mamíferos son únicos y están en riesgo, y que se animen a registrar observaciones." | Héroe y KPI |
-| 0:45–1:30 | **Gancho.** "685 especies; 252 solo existen aquí; 236 en riesgo." Cap. 1: "y no son jaguares: 68 % son roedores y murciélagos." | Clic en Murciélagos → entra a familias |
+| 0:45–1:30 | **Gancho.** "685 especies; 201 solo existen aquí; 236 en riesgo." Cap. 1: "y no son jaguares: 68 % son roedores y murciélagos." | Clic en Murciélagos → entra a familias |
 | 1:30–2:30 | **Interactividad de datos.** Cap. 2: clic en un estado → todo el panel cambia. Cap. 3: clic en "Amenazada". Mostrar chips de "Viendo:". | Mosaico, barras de riesgo |
 | 2:30–3:15 | **Giro.** Cap. 4: modo proporción → "antes eran museos, hoy 91 % son observaciones de personas con celular". | Área apilada; arrastrar un rango de años |
 | 3:15–4:00 | **Clímax y acción.** Cap. 5: "Olvidadas" → clic → ficha. "Tu turno": la llamada a la acción con el número de su estado. | Ranking, ficha, CTA |

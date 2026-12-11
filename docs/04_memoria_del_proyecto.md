@@ -65,6 +65,31 @@
 * **Solución:** conmutador "Número / Proporción (%)". En proporción se ve con claridad el relevo de
   museo a observación en campo, que es el giro de la historia.
 
+### D9. Corrección del endemismo (después de la entrega)
+* **Problema:** el SNIB marca el endemismo por taxón, a veces solo en una subespecie (p. ej. el mapache
+  de Cozumel, *Procyon lotor insularis*). Al colapsar a especie, la primera versión marcaba la especie
+  entera como endémica si **una** subespecie lo era: mapache, coatí, venado cola blanca y conejo
+  aparecían como endémicos. Resultado: 252 endémicas.
+* **Solución:** `es_endemica()` en `data/prep.py` decide con los registros identificados a nivel especie
+  (y solo si no hay, con la mayoría de subespecies). Resultado: **201 endémicas** (51 especies corregidas);
+  40 % de ellas en riesgo.
+* **Lección:** validar las marcas agregadas con especies conocidas ("¿el venado cola blanca es endémico?").
+
+### D10. Página especial «Cuando México se encerró, dejamos de ver» (`/pandemia`)
+* **Pregunta:** ¿qué les pasó a los registros de mamíferos durante el confinamiento por COVID‑19?
+* **Datos:** `data/pandemia.parquet` (especie × estado × año × mes × fuente, 2015–2024). La fuente separa
+  ciencia ciudadana (NaturaLista/iNaturalist, Happywhale), el proyecto de monitoreo de NEM en Chiapas,
+  museos y otros estudios.
+* **Comparación justa:** primavera 2020 (mar–jun) contra los mismos meses de 2019, para no mezclar la
+  estación del año ni el crecimiento de la ciencia ciudadana. Comparar abril contra abril exageraba la
+  caída (−62 %) porque algunos abriles tienen un pico, probablemente por el City Nature Challenge;
+  la primavera completa da **−28 %**, después de un enero‑febrero de 2020 con +63 %.
+* **Hallazgo que corrige la lectura ingenua:** el total de 2020–2021 parece un “boom” (+78 %), pero
+  ≈12,400 registros vienen de un solo proyecto en la selva de Chiapas; sin él, +27 %.
+* **Límite explícito en la página:** los registros miden a quien observa, no a los animales.
+* **Paleta:** 4 colores de fuente validados con `validate_palette.js` (CVD ΔE 12.6), frambuesa para el
+  encierro, oro para endémicas y divergente ladrillo↔azul para el cambio.
+
 ## 4.3 Qué salió bien
 
 * La reducción de datos (2 GB → 0.22 MB) hizo la app rápida y gratuita de alojar.

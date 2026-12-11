@@ -1,11 +1,12 @@
 """
 Pipeline ETL: SNIB mamiferos.sqlite  ->  data/especies.parquet + data/hechos.parquet
+                                          + data/pandemia.parquet
 
 Uso:
     python data/prep.py ruta/a/mamiferos.sqlite
 
-El SQLite original (~2 GB) NO se versiona ni se despliega; solo los dos
-parquet resultantes (~1-2 MB) que consume app.py.
+El SQLite original (~2 GB) NO se versiona ni se despliega; solo los
+parquet resultantes (~1-2 MB) que consumen app.py y pandemia.py.
 """
 import re
 import sqlite3
@@ -21,7 +22,13 @@ COLS = [
     "generovalido", "especievalida", "nombrecomun", "ambiente", "iucn",
     "nom059", "cites", "endemismo", "exoticainvasora", "paismapa",
     "estadomapa", "anp", "ejemplarfosil", "taxonextinto",
+    "mescolecta", "coleccion", "institucion",
 ]
+
+# Página "Cuando México se encerró": ventana de años y fuente de cada registro
+PANDEMIA_ANIOS = range(2015, 2025)   # 2025 queda fuera: el corte (2026-03) aún no lo completa
+FUENTES = ["Ciencia ciudadana", "Monitoreo NEM (Chiapas)", "Museos y colecciones",
+           "Otros estudios y cámaras"]
 
 # Agrupación de la columna procedenciaejemplar (Darwin Core basisOfRecord)
 EVIDENCIA = {
@@ -83,6 +90,27 @@ def categoria(texto: str, patron: str) -> str | None:
     return m.group(1) if m else None
 
 
+def fuente(r) -> str:
+    """Quién generó el registro: separa la ciencia ciudadana del gran proyecto de
+    monitoreo de Natura y Ecosistemas Mexicanos (NEM) en la selva de Chiapas."""
+    if r.coleccion.startswith("iNaturalist") or r.institucion.startswith("Happywhale"):
+        return FUENTES[0]
+    if r.institucion.startswith("NEM "):
+        return FUENTES[1]
+    if r.evidencia in ("Ejemplar de museo", "Cita en literatura"):
+        return FUENTES[2]
+    return FUENTES[3]
+
+
+def es_endemica(g: pd.DataFrame) -> bool:
+    """El SNIB marca el endemismo por taxón, a veces solo en una subespecie
+    (p. ej. el mapache de Cozumel, Procyon lotor insularis). Decide la marca de los
+    registros identificados a nivel especie; si no hay, la mayoría de subespecies."""
+    nominal = g[g.especievalida.str.replace(r"\([^)]*\)", " ", regex=True).str.split().str.len() <= 2]
+    base = nominal if len(nominal) else g
+    return bool((base.endemismo == "Endémica").mean() > 0.5)
+
+
 def moda(s: pd.Series):
     s = s.dropna()
     return s.mode().iat[0] if len(s) else None
@@ -118,10 +146,11 @@ def main(sqlite_path: str) -> None:
         "nom059": g.nom.agg(moda),
         "iucn": g.iucn_cat.agg(moda),
         "cites": g.cites_ap.agg(moda),
-        "endemica": g.endemismo.agg(lambda s: (s == "Endémica").any()),
         "exotica": g.exoticainvasora.agg(lambda s: (s != "").any()),
         "extinta": g.taxonextinto.agg(lambda s: (s == "SI").any()),
-    }).reset_index()
+    })
+    esp["endemica"] = df.groupby("especie")[["especievalida", "endemismo"]].apply(es_endemica)
+    esp = esp.reset_index()
     esp.loc[esp.especie.isin(NO_NATIVAS_EXTRA), "exotica"] = True
     esp["nom059"] = esp.nom059.fillna("Sin categoría")
     esp["ambiente"] = esp.ambiente.fillna("").str.split(";").str[0].replace("", "Sin dato")
@@ -142,6 +171,20 @@ def main(sqlite_path: str) -> None:
         hechos[c] = hechos[c].astype("category")
     hechos["esp_id"] = hechos.esp_id.astype("int16")
     hechos["n"] = hechos.n.astype("int32")
+
+    # 6. Tabla PANDEMIA: especie x estado x año x mes x fuente (2015-2024)
+    v = df[df.anio.isin(PANDEMIA_ANIOS)].copy()
+    v["mes"] = pd.to_numeric(v.mescolecta, errors="coerce").fillna(0).astype("int8")
+    v["coleccion"] = v.coleccion.fillna("")
+    v["institucion"] = v.institucion.fillna("")
+    v["fuente"] = v.apply(fuente, axis=1)
+    pan = v.groupby(["esp_id", "estado", "anio", "mes", "fuente"]).size().rename("n").reset_index()
+    for c in ("estado", "fuente"):
+        pan[c] = pan[c].astype("category")
+    pan["esp_id"] = pan.esp_id.astype("int16")
+    pan["n"] = pan.n.astype("int32")
+    pan.to_parquet(OUT / "pandemia.parquet", index=False)
+    print(f"pandemia.parquet: {len(pan)} filas | registros {pan.n.sum()} | endémicas {int(esp.endemica.sum())}")
 
     esp.to_parquet(OUT / "especies.parquet", index=False)
     hechos.to_parquet(OUT / "hechos.parquet", index=False)

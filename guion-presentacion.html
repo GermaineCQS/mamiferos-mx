@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guion de presentación</title>
+<meta name="claude:search" content="Guion para presentar en 5 minutos un panel Dash sobre los mamíferos de México. Incluye un cronómetro con línea de tiempo por bloques, qué decir y qué mostrar en cada bloque, preguntas probables con respuestas y una chuleta de cambios de código en vivo. Parecido a una hoja de cue de teatro o un teleprompter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a cue sheet the presenter reads at a glance while speaking
+   IDEA a stage manager's timed run sheet: segments on a clock, cue text, actions
+   PICTURE the 5-minute band at true time scale with a live playhead driven by the timer
+   COLOUR white ground, near-black ink, bosque green leads, ochre marks "now"
+   TYPE Atkinson Hyperlegible (built for legibility at a glance) + its mono for code
+   LAYOUT title + timer across the top, band full width beneath; rows with hanging times; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1512);--ink:light-dark(#13201a,#e9efe9);--soft:light-dark(#56645c,#a7b5ad);--line:light-dark(#dfe5e1,#26332c);--panel:light-dark(#f3f6f4,#16201b);--g:light-dark(#16805F,#3fbf8f);--g2:light-dark(#0b4f3a,#9fe0c4);--o:light-dark(#c96d10,#f0a04a);--now:light-dark(#fff3e2,#33240f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,34px);line-height:1.1;letter-spacing:-.01em;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--soft);margin:8px 0 0}
+.top{background:var(--g2);color:#fff}
+.top .sub{color:#cfe9dd}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end}
+.clock{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.time{font:600 clamp(40px,6vw,60px)/1 "Atkinson Hyperlegible Mono",monospace;font-variant-numeric:tabular-nums;min-width:4.2ch;text-align:right}
+.time.over{color:#ffb4a8}
+button{font:700 16px "Atkinson Hyperlegible",sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+.primary{background:#fff;color:var(--g2);border-color:#fff}
+.strip{display:flex;margin-top:26px;position:relative;height:74px;border-radius:10px;overflow:hidden}
+.seg{position:relative;border-right:2px solid var(--g2);padding:8px 10px;cursor:pointer;color:#fff;display:flex;flex-direction:column;justify-content:space-between;transition:background .2s}
+.seg:last-child{border-right:0}
+.seg b{font-size:15px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg .short{display:none}
+@media(max-width:1000px){.seg .full{display:none}.seg .short{display:block}.seg span{font-size:12px}}
+.seg span{font:13px "Atkinson Hyperlegible Mono",monospace;opacity:.85;white-space:nowrap;overflow:hidden}
+.seg.on{background:var(--o)!important;color:#1b1206}
+.head-play{position:absolute;top:0;bottom:0;width:3px;background:#fff;box-shadow:0 0 0 2px var(--g2);left:0;pointer-events:none}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px 22px;margin-top:22px}
+.facts div{border-top:1px solid #ffffff44;padding-top:8px}
+.facts b{display:block;font-size:28px;line-height:1.1}
+.facts small{font-size:14px;color:#cfe9dd}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1.5fr) minmax(0,1fr);gap:0 28px;padding:22px 0;border-bottom:1px solid var(--line);scroll-margin-top:90px}
+.row.on{background:var(--now);box-shadow:-16px 0 0 var(--now),16px 0 0 var(--now)}
+.when{font:600 22px/1.1 "Atkinson Hyperlegible Mono",monospace;white-space:nowrap}
+.when small{display:block;font:700 15px "Atkinson Hyperlegible",sans-serif;color:var(--g);margin-top:6px;white-space:normal}
+.say p{margin:0 0 10px;font-size:19px;line-height:1.5}
+.say p:last-child{margin:0}
+.say em{font-style:normal;background:light-dark(#e3f3ec,#1c3a2e);padding:0 4px;border-radius:4px}
+.do{background:var(--panel);border-radius:12px;padding:14px 16px;align-self:start}
+.do h3,.lbl{font-size:14px;margin:0 0 6px;color:var(--soft)}
+.do ol{margin:0;padding-left:20px}
+.do li{margin-bottom:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin:18px 0}
+.node{flex:1 1 150px;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:12px 14px;position:relative}
+.node b{display:block;font-size:17px}
+.node span{font-size:14px;color:var(--soft)}
+.node.key{border-color:var(--g)}
+.arrow{flex:0 0 26px;align-self:center;text-align:center;color:var(--g);font-weight:700;font-size:22px}
+details{border-bottom:1px solid var(--line);padding:4px 0}
+summary{cursor:pointer;font-weight:700;font-size:18px;padding:12px 0;list-style:none;display:flex;gap:10px;align-items:baseline}
+summary::before{content:"+";color:var(--g);font:700 20px "Atkinson Hyperlegible Mono",monospace;width:1ch;flex:none}
+details[open] summary::before{content:"–"}
+details p{margin:0 0 14px 1.6em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th{text-align:left;font-size:14px;color:var(--soft);border-bottom:2px solid var(--ink);padding:8px 10px 8px 0}
+td{border-bottom:1px solid var(--line);padding:12px 10px 12px 0;vertical-align:top}
+code,pre{font-family:"Atkinson Hyperlegible Mono",monospace;font-size:14px}
+code{background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--panel);border-radius:8px;padding:10px 12px;margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.copy{min-height:36px;padding:0 12px;font-size:14px;border-width:1px;margin-top:6px;color:var(--g)}
+.checks label{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.checks input{width:22px;height:22px;accent-color:var(--g);flex:none;margin-top:2px}
+.checks input:checked+span{color:var(--soft);text-decoration:line-through}
+a{color:var(--g)}
+.now-bar{position:sticky;top:0;z-index:5;background:var(--o);color:#1b1206;font-weight:700;padding:8px max(5vw,16px);display:none;justify-content:space-between;gap:12px}
+.now-bar.show{display:flex}
+@media(max-width:860px){.row{grid-template-columns:minmax(0,1fr);gap:10px}.two{grid-template-columns:minmax(0,1fr)}.head{grid-template-columns:minmax(0,1fr)}.clock{justify-content:flex-start}}
+@media(max-width:600px){.seg b,.seg .short{display:none}.strip{height:54px}.arrow{flex-basis:100%;transform:rotate(90deg);line-height:1}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{border:0;padding:3px 0}}
+@media(prefers-reduced-motion:reduce){.seg{transition:none}}
+</style>
+</head>
+<body>
+<div class="now-bar" id="nowbar"><span id="nowtxt"></span><span id="nowleft"></span></div>
+
+<header class="band top">
+ <div class="wrap">
+  <div class="head">
+   <div>
+    <h1>Guion de presentación: Mamíferos de México</h1>
+    <p class="sub">Viernes 11 de diciembre, 2:00 pm por Teams · 5 min de exposición + 5 min de preguntas y un cambio en vivo.</p>
+   </div>
+   <div class="clock">
+    <div class="time" id="time" aria-live="off">0:00</div>
+    <button class="primary" id="go">Iniciar ensayo</button>
+    <button id="reset">Reiniciar</button>
+   </div>
+  </div>
+  <div class="strip" id="strip" role="list" aria-label="Bloques de la presentación"></div>
+  <div class="facts">
+   <div><b>685</b><small>especies (de 1,510 nombres con subespecies)</small></div>
+   <div><b>201</b><small>endémicas · 40 % en riesgo</small></div>
+   <div><b>236</b><small>en la NOM-059</small></div>
+   <div><b>91 %</b><small>de registros desde 2015 son observaciones en campo</small></div>
+   <div><b>2 GB → 0.22 MB</b><small>SQLite original → 2 archivos parquet</small></div>
+  </div>
+ </div>
+</header>
+
+<main>
+<section class="band"><div class="wrap">
+ <h2>Qué decir y qué mostrar</h2>
+ <p class="sub">Comparte la pantalla con el panel abierto en <a href="https://mamiferos-mx.onrender.com">mamiferos-mx.onrender.com</a>. Lo resaltado es la frase que no debe faltar. Toca un bloque de la barra verde para saltar a él.</p>
+ <div id="rows"></div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+ <h2>La arquitectura en 30 segundos</h2>
+ <p class="sub">Para el último bloque. Señala cada paso de izquierda a derecha.</p>
+ <div class="flow">
+  <div class="node"><b>SQLite del SNIB</b><span>2 GB · 1,000,085 registros · 89 columnas</span></div><div class="arrow">→</div>
+  <div class="node key"><b>data/prep.py</b><span>filtra México, quita fósiles, agrupa subespecies, limpia categorías</span></div><div class="arrow">→</div>
+  <div class="node"><b>2 parquet</b><span>especies (685 filas) + hechos (81,103 filas): esquema estrella</span></div><div class="arrow">→</div>
+  <div class="node key"><b>app.py (Dash)</b><span>una función filtrar() + callbacks con filtrado cruzado</span></div><div class="arrow">→</div>
+  <div class="node"><b>Render</b><span>gunicorn, plan gratuito, redespliega con cada git push</span></div>
+ </div>
+ <div class="two">
+  <div>
+   <p class="lbl">Idea 1 · “Los controles son el estado”</p>
+   <p>Cuando haces clic en un gráfico, el callback no guarda nada aparte: escribe el valor en el filtro de arriba (dropdown o slider). Hay una sola fuente de verdad y el usuario siempre ve qué está filtrado.</p>
+  </div>
+  <div>
+   <p class="lbl">Idea 2 · Cada gráfico omite su propia dimensión</p>
+   <p>Si eliges Oaxaca, el mapa no se queda con un solo cuadro: ignora el filtro de estado y en su lugar resalta Oaxaca con un borde ocre. Así no se pierde el contexto. Es el parámetro <code>omitir=</code> de <code>filtrar()</code>.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Preguntas probables</h2>
+ <p class="sub">Respuestas cortas. Abre la que necesites.</p>
+ <div id="qa"></div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+ <h2>Si te piden un cambio en vivo</h2>
+ <p class="sub">Todo está en <code>app.py</code> salvo lo indicado. Con <code>python app.py</code> en modo debug, al guardar la app se recarga sola. Para subirlo: <code>git add . &amp;&amp; git commit -m "cambio" &amp;&amp; git push</code> y Render redespliega en unos 3 minutos.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Si piden…</th><th>Dónde</th><th>Qué cambiar</th></tr></thead>
+  <tbody id="mods"></tbody>
+ </table></div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+ <div>
+  <h2>Antes de empezar</h2>
+  <p class="sub">Se guarda en este navegador.</p>
+  <div class="checks" id="checks"></div>
+ </div>
+ <div>
+  <h2>Si algo falla</h2>
+  <p><b>El panel en línea tarda en cargar.</b> Es el plan gratuito despertando. Di: “el servidor gratuito se suspende sin visitas; tarda un minuto”, y mientras explica el escenario.</p>
+  <p><b>Render no responde.</b> Cambia a la pestaña con <code>http://127.0.0.1:8050</code> (la copia local) y sigue igual.</p>
+  <p><b>Un clic no filtra.</b> Usa el filtro de arriba equivalente: es la misma interacción, porque los clics escriben en esos filtros.</p>
+  <p><b>Te quedas sin tiempo.</b> Salta del bloque 3 al 6: la arquitectura es la parte que más se evalúa en las preguntas.</p>
+ </div>
+</div></section>
+</main>
+
+<script>
+{
+const SEG=[
+ {t:0,d:40,n:"Escenario y público",short:"Escenario",
+  say:["Hola. Mi panel se llama <em>“Los mamíferos de México: una historia que todavía estamos escribiendo”</em>, y usa los datos del SNIB de CONABIO.",
+       "Imaginé una campaña de una red ciudadana, #MamíferosDeMiEstado. El público son <em>jóvenes de 18 a 30 años que no son biólogos</em>: estudiantes, excursionistas, gente que sube fotos de la naturaleza.",
+       "El objetivo de comunicación es que descubran que nuestros mamíferos son únicos y están en riesgo, y que <em>terminen subiendo una observación a NaturaLista</em>."],
+  do:["Panel al inicio, mostrando el título.","Señala la línea de la campaña arriba del título."]},
+ {t:40,d:40,n:"Gancho y capítulo 1",short:"Gancho",
+  say:["Empiezo con tres números: <em>685 especies, 201 solo existen en México y 236 están en riesgo</em>.",
+       "Capítulo 1, ¿quiénes son? La gente piensa en jaguares, pero <em>68 % son roedores y murciélagos</em>: pequeños y nocturnos. Si toco murciélagos, el treemap entra a sus familias y todo el panel se filtra."],
+  do:["Señala los 4 indicadores.","Baja al capítulo 1 y haz clic en Murciélagos.","Muestra el chip “Grupo: Murciélagos” en la barra de filtros."]},
+ {t:80,d:60,n:"Interactividad: capítulos 2 y 3",short:"Interacción",
+  say:["Capítulo 2, ¿dónde viven? No usé un mapa de puntos: es un <em>mapa de mosaicos</em>, un cuadro igual por estado, para que Tlaxcala pese lo mismo que Chihuahua.",
+       "Al tocar Chiapas, <em>cambian los datos de todo el panel</em>, no solo el color: los indicadores, el riesgo, la serie de tiempo y el ranking ahora son murciélagos de Chiapas.",
+       "Capítulo 3: si toco “Amenazada”, filtro por categoría de riesgo. La frase de arriba se recalcula: <em>40 % de las endémicas está en riesgo</em>; si desaparecen aquí, desaparecen del planeta."],
+  do:["Capítulo 2: clic en CHIS.","Señala que los indicadores cambiaron.","Capítulo 3: clic en la barra “Amenazada (A)”.","Clic en “Limpiar filtros”."]},
+ {t:140,d:40,n:"El giro: capítulo 4",short:"Giro",
+  say:["Capítulo 4, ¿cómo los hemos conocido? Con el modo porcentaje se ve el giro de la historia: <em>durante el siglo XX el conocimiento venía de museos; desde 2015, 91 % son observaciones en campo</em>, mucha gente con celular.",
+       "Además, si arrastro sobre el gráfico, <em>acoto los años de todo el panel</em>."],
+  do:["Clic en “Proporción por tipo (%)”.","Arrastra de 1990 a 2025 sobre el gráfico.","Señala el chip de años; doble clic en el gráfico para quitarlo."]},
+ {t:180,d:50,n:"Clímax y llamada a la acción",short:"Acción",
+  say:["Capítulo 5: las especies <em>“olvidadas”</em>, las que llevan más años sin un registro. Toco una y abro su ficha: estatus, registros por año y estados.",
+       "Y cierro con la llamada a la acción: <em>“En tu estado hay N especies sin registro desde el año 2000”</em>. El número cambia con el estado que elijas, y el botón lleva a NaturaLista."],
+  do:["Capítulo 5, vista “Olvidadas”: clic en una barra.","Muestra la ficha a la derecha.","Baja a “Tu turno” y señala el botón."]},
+ {t:230,d:70,n:"Arquitectura",short:"Arquitectura",
+  say:["Ahora la arquitectura. El SQLite pesa <em>2 GB y tiene un millón de registros</em> de más de 30 países.",
+       "Con <em>data/prep.py</em> me quedo con México, quito fósiles y registros sin especie, y agrupo subespecies: había 1,510 nombres y quedan <em>685 especies</em>. El resultado son <em>dos parquet de 0.22 MB</em> en esquema estrella: especies y hechos agregados.",
+       "En app.py hay una sola función filtrar() y los callbacks. Dos ideas: <em>los clics escriben en los filtros</em>, y <em>cada gráfico omite su propia dimensión</em> para no perder contexto. Se despliega en Render con gunicorn. Gracias."],
+  do:["Cambia a la sección de arquitectura de esta guía, o a docs/02 en GitHub.","Si da tiempo, abre app.py y señala filtrar() en la línea 100."]}
+];
+const TOTAL=300;
+const QA=[
+ ["¿Por qué es interactivo “a nivel datos”?","Porque cada clic cambia qué registros se usan: un clic en un estado, grupo o categoría filtra todos los gráficos y recalcula los indicadores y las frases. Además hay drill-down: de orden a familia, y de ranking a la ficha de una especie con su detalle por año y estado."],
+ ["¿Por qué un mapa de mosaicos y no un mapa de colores por estado?","La consigna excluía mapas de puntos. En un mapa normal Chihuahua domina y Tlaxcala o la CDMX casi no se ven, aunque su público importa igual. El mosaico da a cada estado el mismo tamaño y no necesita archivos geográficos externos."],
+ ["¿Cómo manejaste 2 GB de datos en un servidor gratuito?","No consulto el SQLite en vivo. Lo procesé una vez con prep.py y lo agregué por especie × estado × año × tipo de evidencia. Quedan 81 mil filas en 0.22 MB que caben en memoria, y cada filtro tarda milisegundos. La suma de esas filas da exactamente los 587,906 registros."],
+ ["¿Por qué 685 especies si el dataset decía más de 1,500?","El campo de especie incluía subespecies y subgéneros, por ejemplo “Ursus americanus amblyceps”. Normalicé a género + epíteto. 685 es coherente con lo que reporta la literatura para México."],
+ ["¿Por qué esos colores y tipografías?","El concepto es un cuaderno de campo de naturalista, para un público joven y no técnico. Verde bosque y ocre por naturaleza y tierra; riesgo en una gama cálida donde más oscuro es más grave. Fraunces da tono de revista de divulgación y Nunito Sans es amigable y legible en celular. La paleta de evidencia la validé con un script para daltonismo."],
+ ["¿Cómo funciona el filtrado cruzado en el código?","Todos los gráficos llaman a filtrar(f, omitir). El callback clic_en_graficos lee el clickData del treemap, mosaico o barras y escribe el valor en el dropdown correspondiente. Como los dropdowns son entradas de todos los demás callbacks, todo se actualiza."],
+ ["¿Qué limitaciones tiene?","Sesgo de muestreo: más registros también significa “más buscado”, por eso cuento especies por defecto y la frase del mapa lo advierte. “Sin registro desde 2000” puede ser falta de búsqueda y no desaparición. El 9 % de registros sin año se excluye al acotar años. El plan gratuito tarda en despertar."],
+ ["¿Qué hiciste con las especies exóticas?","El SNIB no marca como exóticos algunos animales de ranchos o zoológicos (búfalo de agua, órix, antílope sable). Los marqué en una lista en prep.py y los excluyo del ranking de “olvidadas” para no presentarlos como fauna mexicana."],
+ ["¿Por qué las frases cambian solas?","Una frase fija como “Oaxaca tiene más especies” deja de ser cierta si filtras murciélagos de Baja California. Cada frase se genera con los datos filtrados para que la historia sea verdadera en cualquier recorrido."],
+ ["¿Qué harías diferente?","Probarlo con cinco personas del público y medir si llegan al botón, normalizar por esfuerzo de muestreo, cruzar las exóticas con un catálogo oficial y usar un plan de servidor que no se duerma."],
+ ["¿Qué es endémica y qué es la NOM-059?","Endémica: solo vive en México. La NOM-059-SEMARNAT es la norma oficial mexicana que clasifica a las especies en riesgo: probablemente extinta (E), en peligro (P), amenazada (A) y sujeta a protección especial (Pr)."]
+];
+const MODS=[
+ ["Mostrar 10 especies en el ranking","grafico_ranking, líneas ~624–632","Cambia las tres apariciones de <code>.head(15)</code> por <code>.head(10)</code>.",".head(10)"],
+ ["Cambiar el color del mapa","constante VERDES, línea 43","Por ejemplo, a azul:",'VERDES = [[0, "#E8EEF8"], [0.5, "#6C93D1"], [1, "#183B7A"]]'],
+ ["Que el treemap empiece en registros","layout, RadioItems r-treemap, línea ~221","Cambia <code>value=\"especies\"</code> por:",'value="registros"'],
+ ["Cambiar la altura de un gráfico","layout, dcc.Graph de ese gráfico","Cambia el número en <code>style={\"height\": \"460px\"}</code>.",'style={"height": "560px"}'],
+ ["Empezar en otro año","constante ANIO_MIN, línea 68","Cambia 1900 por el año pedido (el slider y la serie se ajustan solos).","ANIO_MIN, ANIO_MAX = 1950, int(DF.anio.max())"],
+ ["“Olvidada” desde 2010 en vez de 2000","actualizar_kpis, línea 398","Cambia el año en la condición y en el texto “anterior al año 2000”.","olvidadas = int((ult < 2010).sum())"],
+ ["Invertir el orden de las barras de riesgo","grafico_riesgo, línea 558","Quita <code>autorange=\"reversed\",</code> de esa línea.",'fig.update_yaxes(gridcolor="rgba(0,0,0,0)", automargin=True)'],
+ ["Cambiar un título o texto de capítulo","layout, llamadas a capitulo(...) desde la línea 217","El segundo argumento es el título; el tercero, la instrucción.",'capitulo(1, "¿Quiénes son los mamíferos?", ...'],
+ ["Agregar un KPI (p. ej. exóticas)","layout línea ~212 + actualizar_kpis + style.css","1) Agrega el kpi al layout. 2) Agrega <code>Output(\"k-exoticas\", \"children\")</code> después de k-registros y devuelve el valor en esa misma posición del return. 3) En <code>assets/style.css</code> cambia <code>repeat(4, 1fr)</code> por <code>repeat(5, 1fr)</code>.",'kpi("k-exoticas", "especies exóticas"),\n# en el return, después del de registros:\nf"{int(esp.exotica.sum())}",'],
+ ["Agregar un filtro (p. ej. ambiente)","layout + FILTROS (293) + a_dict (298) + filtrar (100)","Dropdown nuevo, un Input más en FILTROS, un parámetro más en a_dict y una condición en filtrar.",'dcc.Dropdown(id="f-ambiente", options=sorted(ESP.ambiente.unique()))\nInput("f-ambiente", "value")\ndef a_dict(..., anios, ambiente): ... ambiente=ambiente\nif f.get("ambiente"): d = d[d.ambiente == f["ambiente"]]'],
+ ["Cambiar un color de acento","C (línea 21) y :root en assets/style.css","Cambia el valor en ambos lugares para que gráficos y página coincidan.",'--bosque: #16805F;  /* style.css */']
+];
+const CHECKS=["Abrir mamiferos-mx.onrender.com 10 minutos antes (despertar el servidor)","Tener una pestaña local con python app.py en http://127.0.0.1:8050","Abrir app.py en VS Code, con la terminal visible","Hacer clic en “Limpiar filtros” antes de compartir pantalla","Cerrar notificaciones y pestañas que no sean del proyecto","Compartir solo la ventana del navegador (no toda la pantalla)","Tener a mano esta guía en el celular o en un segundo monitor"];
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+const shades=["#1f8a68","#16805F","#127555","#0f6a4c","#0c5f44","#0a553d"];
+
+const strip=document.getElementById("strip");
+strip.innerHTML=SEG.map((s,i)=>`<div class="seg" role="listitem" data-i="${i}" style="flex:${s.d};background:${shades[i]}"><b class="full">${s.n}</b><b class="short">${s.short}</b><span>${mmss(s.t)}–${mmss(s.t+s.d)}</span></div>`).join("")+`<div class="head-play" id="ph"></div>`;
+document.getElementById("rows").innerHTML=SEG.map((s,i)=>`<article class="row" id="b${i}"><div class="when">${mmss(s.t)}<small>${s.n}</small></div><div class="say">${s.say.map(p=>`<p>${p}</p>`).join("")}</div><div class="do"><h3>Muestra</h3><ol>${s.do.map(x=>`<li>${x}</li>`).join("")}</ol></div></article>`).join("");
+document.getElementById("qa").innerHTML=QA.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join("");
+document.getElementById("mods").innerHTML=MODS.map(([a,b,c,code],i)=>`<tr><td><b>${a}</b></td><td>${esc(b)}</td><td>${c}<pre id="c${i}">${esc(code)}</pre><button class="copy" data-c="c${i}">Copiar</button></td></tr>`).join("");
+
+let saved={};try{saved=JSON.parse(localStorage.getItem("guion-checks")||"{}")}catch(e){}
+document.getElementById("checks").innerHTML=CHECKS.map((c,i)=>`<label><input type="checkbox" id="k${i}" ${saved[i]?"checked":""}><span>${c}</span></label>`).join("");
+document.getElementById("checks").addEventListener("change",e=>{saved[e.target.id.slice(1)]=e.target.checked;try{localStorage.setItem("guion-checks",JSON.stringify(saved))}catch(err){}});
+
+document.getElementById("mods").addEventListener("click",async e=>{const b=e.target.closest(".copy");if(!b)return;try{await navigator.clipboard.writeText(document.getElementById(b.dataset.c).textContent);b.textContent="Copiado"}catch(err){b.textContent="Selecciona y copia"}setTimeout(()=>b.textContent="Copiar",1500)});
+
+let start=null,acc=0,tick=null,cur=-1;
+const timeEl=document.getElementById("time"),go=document.getElementById("go"),ph=document.getElementById("ph"),bar=document.getElementById("nowbar");
+const elapsed=()=>acc+(start?(Date.now()-start)/1000:0);
+function paint(scroll){
+ const t=elapsed();
+ timeEl.textContent=mmss(t);timeEl.classList.toggle("over",t>TOTAL);
+ ph.style.left=Math.min(100,t/TOTAL*100)+"%";
+ let i=SEG.findIndex(s=>t>=s.t&&t<s.t+s.d);if(t>=TOTAL)i=SEG.length-1;
+ if(!start&&acc===0)i=-1;
+ if(i!==cur){cur=i;
+  document.querySelectorAll(".seg").forEach((el,j)=>el.classList.toggle("on",j===i));
+  document.querySelectorAll(".row").forEach((el,j)=>el.classList.toggle("on",j===i));
+  if(i>=0&&scroll)document.getElementById("b"+i).scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+ }
+ bar.classList.toggle("show",i>=0);
+ if(i>=0){document.getElementById("nowtxt").textContent=(i+1)+". "+SEG[i].n;document.getElementById("nowleft").textContent=t>TOTAL?"+"+mmss(t-TOTAL)+" de más":"quedan "+mmss(Math.max(0,SEG[i].t+SEG[i].d-t))}
+}
+go.addEventListener("click",()=>{if(start){acc=elapsed();start=null;clearInterval(tick);go.textContent="Seguir"}else{start=Date.now();tick=setInterval(()=>paint(true),250);go.textContent="Pausar"}paint(true)});
+document.getElementById("reset").addEventListener("click",()=>{start=null;acc=0;clearInterval(tick);go.textContent="Iniciar ensayo";cur=-2;paint(false)});
+strip.addEventListener("click",e=>{const s=e.target.closest(".seg");if(!s)return;const i=+s.dataset.i;acc=SEG[i].t;if(start)start=Date.now();cur=-2;paint(false);document.getElementById("b"+i).scrollIntoView({block:"start"})});
+document.addEventListener("keydown",e=>{if(e.code==="Space"&&!/INPUT|BUTTON|SUMMARY/.test(e.target.tagName)){e.preventDefault();go.click()}});
+paint(false);
+}
+</script>
+</body>
+</html>
